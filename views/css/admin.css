@@ -1,0 +1,7 @@
+/* Josra Checkout - back office (solo lo imprescindible) */
+.jco-admin-head .nav-tabs { margin: 10px -16px -16px; padding: 0 16px; }
+.jco-drag { cursor: move; color: #6c868e; }
+.jco-placeholder td { height: 46px; background: #f2f9fc; border: 1px dashed #25b9d7; }
+.jco-sortable-table tr.ui-sortable-helper { display: table; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.jco-locked { opacity: .55; pointer-events: none; }
+.jco-lang-cell { min-width: 200px; }

@@ -1,0 +1,140 @@
+JOSRA CHECKOUT 1.2.3 - COMPRA EN UN PASO
+=========================================
+
+PrestaShop 1.7.1 a 9.x. Sin overrides.
+
+INSTALAR Y PROBAR SIN TOCAR LA TIENDA
+1. Instala el zip. Se instala DESACTIVADO: la tienda sigue con el checkout de PrestaShop.
+2. Mete algo en el carrito y abre la página del módulo (el enlace sale arriba en su configuración,
+   normalmente /es/finalizar-compra). Pruébalo entero ahí.
+3. Cuando esté bien: Configurar > General > «Usar la compra en un paso» = Sí. Desde ese momento la página
+   de pedido de la tienda (/pedido) abre este checkout.
+   Si algo falla, lo desactivas y vuelve el de PrestaShop al instante. Con «?native=1» en la dirección del
+   pedido de PrestaShop siempre puedes ver el original.
+4. Si cambias la dirección de la página, guarda en Parámetros de la tienda > Tráfico y SEO para regenerar
+   las rutas (y borra la caché).
+
+CÓMO FUNCIONA (para entender lo que veas)
+- Usa los formularios y clases del checkout de PrestaShop: crear cliente/invitado, direcciones,
+  transportistas, pagos y condiciones. Por eso validardni (DNI/NIF/CIF), vatchecker (NIF-IVA),
+  RGPD/newsletter, recargo de equivalencia, dateofdelivery, MBE y los módulos de pago funcionan igual.
+- Mientras el cliente no paga, para calcular envíos, impuestos y pagos de su país/provincia se usa una
+  dirección provisional del carrito (alias «jco-tmp», sin cliente). No sale en ningún sitio; al pagar se
+  crean el cliente y sus direcciones de verdad y la provisional se marca como borrada. Las que se quedan
+  de carritos abandonados se marcan como borradas solas a los 3 días.
+- El refresco va por país y provincia. El código postal solo sale en los países que lo piden
+  (Internacional > Países > «¿Necesita código postal?»).
+- Botón único «Pagar»: guarda todo (cliente, direcciones, transportista, comentario, regalo) y envía el
+  formulario del método de pago elegido. Los módulos que obligan a usar su propio botón (PayPal con botón
+  amarillo, etc.) muestran el suyo después de pulsar «Continuar con…».
+
+CONFIGURACIÓN (pestañas)
+- General: activar, dirección de la página, cabecera simple, invitado o cuenta por defecto, barra de envío
+  gratis, recordar lo escrito, envolver para regalo, comentario, colores.
+- Campos: orden (arrastrar), visible, obligatorio, «Fiscal» (solo con factura de autónomo o empresa), texto y ayuda por idioma.
+  Lo que PrestaShop exige siempre (email, nombre, apellidos, dirección, ciudad, país y lo que pida cada
+  país) no se puede quitar.
+- Transporte: orden; los que no llegan a la zona, en gris «No disponible para tu zona» u ocultos.
+- Pago: orden de los módulos.
+- Regalos: reglas de carrito con «Regalar un producto». IMPORTANTE: ponles un código (el cliente no lo ve);
+  sin código PrestaShop las aplica solas. Uno o varios a elegir.
+- Direcciones: buscador gratuito Photon (OpenStreetMap), países donde se usa, nombre de la dirección
+  copiado de «Tus datos» o propio, campos de módulos que van con la factura de autónomo o empresa,
+  tipos de factura que se ofrecen (Particular / Autónomo / Empresa) y cuál sale marcado.
+- Antispam: campo trampa y tiempo mínimo. Si pmcaptcha está activo para «registro de cliente» o
+  «invitado» e «inicio de sesión», el checkout muestra su verificación de Cloudflare.
+
+QUÉ PROBAR (en este orden)
+1. Invitado nuevo, España, transportista, Redsys tarjeta -> pedido creado con su dirección y DNI.
+2. Lo mismo con «Crear una cuenta» y contraseña.
+3. Tipo de factura: Particular, Autónomo (NIF obligatorio, recargo) y Empresa (razón social y CIF obligatorios).
+4. «Facturar a otra dirección» (particular) y «Entregar en otra dirección» (autónomo/empresa: primero el domicilio fiscal).
+5. Cliente con cuenta: iniciar sesión dentro del checkout, elegir dirección guardada y «Nueva dirección».
+6. Cambiar país/provincia: cambian transportistas y precios; los que no llegan salen en gris.
+7. Cupón, regalo a elegir, cambiar cantidades y borrar un producto desde el resumen.
+8. dateofdelivery (fecha debajo del transportista), MBE, contra reembolso, Bizum, PayPal, CaixaBank.
+9. En el móvil: barra fija con el total y «Pagar».
+
+LIMITACIONES CONOCIDAS
+- Si en la tienda los impuestos se calculan por la dirección de FACTURACIÓN (no es lo normal), el total
+  mostrado antes de pagar usa la de entrega; el pedido sí sale con el impuesto correcto.
+- Los avisos «en directo» de validardni/vatchecker (mientras se escribe) dependen de su propio JS; la
+  validación al pagar es la de siempre y sí funciona.
+- Si un módulo de pago solo se muestra cuando el cliente ya existe, aparecerá tras el primer «Pagar».
+
+NOVEDADES 1.1.0
+- Tipo de factura: Particular / Autónomo / Empresa (configurable en Direcciones). Los datos fiscales van siempre
+  en la dirección de facturación (o en la única), en los campos nativos: empresa = razón social (company) + CIF en
+  el NIF-IVA (vat_number), como siempre; autónomo = su nombre + NIF en el campo DNI (sin NIF-IVA).
+- Autónomo o empresa con entrega aparte: arriba el «Domicilio fiscal» y debajo «Dirección de entrega», que no pide
+  datos fiscales (guarda el mismo NIF por si algún módulo lo exige).
+- La segunda dirección sale con el nombre, apellidos y país ya puestos; si es otra persona, se cambian.
+- Contraseña: botón para verla, reglas de la tienda debajo (longitud y seguridad mínima de Parámetros de la
+  tienda > Clientes) y comprobación mientras se escribe.
+- Email ya registrado: se avisa al salir del campo con botón «Iniciar sesión» (con el email puesto).
+- Errores: arriba y junto al botón de pagar, cada uno con el nombre de su campo; nunca solo «revisa los campos».
+- Cabecera y pie simplificados propios del módulo (no dependen del tema).
+
+NOVEDADES 1.1.2
+- Las casillas (privacidad, condiciones, newsletter...) se quedan marcadas durante la sesión aunque se repinte
+  el bloque o se recargue la página.
+- Transporte: «Transportista marcado al entrar» (el de PrestaShop, el primero, el más barato o uno concreto).
+- Pago: «Medio de pago marcado al entrar» (ninguno, el primero o un módulo concreto).
+- Si algo frena el pedido, queda escrito en Parámetros avanzados > Registros («josracheckout [...]») con el campo
+  exacto y el mensaje; también en la consola del navegador.
+- Si falla al guardar la dirección después de crear el cliente, ya no recarga la página: marca el campo y deja
+  corregirlo.
+
+NOVEDADES 1.1.3
+- Corregido: las casillas y campos que añaden otros módulos (customer_privacy de ps_dataprivacy, psgdpr,
+  newsletter...) se enviaban con otro nombre y PrestaShop las daba por vacías («Campo requerido» aunque
+  estuvieran marcadas). Ahora van con su nombre real y sus errores salen en su sitio.
+
+NOVEDADES 1.1.4
+- «Nombre de la dirección» (alias) visible y opcional, configurable en Campos (orden, obligatorio, texto por
+  idioma). Si se deja vacío se guarda «Mi dirección», o «Entrega» / «Facturación» cuando son dos.
+
+NOVEDADES 1.1.5
+- Dirección guardada: botones grandes «Editar» y «Cambiar dirección»; el buscador tiene «× Cerrar» arriba
+  (fijo en el móvil) y los resultados en una línea.
+- «Editar»: se abre el formulario con los datos de esa dirección y se guarda al pagar (si ya tiene pedidos,
+  PrestaShop guarda una copia nueva y conserva la antigua en los pedidos). «Cancelar» vuelve a la guardada.
+
+NOVEDADES 1.1.6
+- General > «Impuestos en el resumen»: como PrestaShop, desglose completo (base imponible, cada impuesto y
+  recargo de equivalencia) o sin desglose.
+- Regalos: solo salen los del tramo alcanzado (antes no se miraba el importe mínimo de la regla). Debajo, en
+  pequeño, «Si añades X € más, podrás elegir un regalo / entre más regalos» (el tramo más cercano). Si el
+  carrito baja del tramo, el regalo elegido se quita solo.
+
+NOVEDADES 1.1.7
+- Transporte con código postal: al escribir el código postal (y la ciudad) de la entrega se recalculan los
+  transportes con ellos (MBE y otros que dan precio por código postal, p. ej. Alemania).
+- Si un país pide código postal y aún no se ha escrito, en vez de «no hay transportistas» sale «Escribe tu
+  código postal para ver los transportes disponibles».
+
+NOVEDADES 1.1.8
+- Corregido el aviso «Undefined variable $section»: los textos de los campos según el tipo de factura
+  (Razón social, CIF / NIF-IVA, NIF), el «Nombre de la dirección» y su ayuda no se aplicaban.
+
+NOVEDADES 1.1.9
+- Autónomo: ya no sale el NIF-IVA intracomunitario (solo el NIF en el campo DNI), para que no se rellene y
+  al importar no se tome por empresa. Sigue saliendo en Empresa.
+
+NOVEDADES 1.2.0
+- Nombre y apellidos a la vista en la dirección en Particular y Autónomo, rellenos con los de «Tus datos»
+  mientras se escriben (si el cliente los cambia, se respetan). En Empresa no salen. Opción en Direcciones.
+- Pestaña Pago: logo propio para cada opción de pago (y «Usar siempre» para cambiar el del módulo).
+
+1.2.1
+- Cada producto del resumen llama al hook nativo displayCartExtraProductActions (como el carrito de
+  PrestaShop): se ve la etiqueta REGALO de josra_giftproduct y lo que añadan otros módulos a la línea.
+- Tras repintar el resumen se emite el evento 'updatedCart' de PrestaShop para que los demás módulos se enteren.
+
+1.2.3 (junta la 1.2.1 de arriba con los arreglos de transporte y comisiones)
+- «No hay transporte disponible» al entrar al pago aunque sí lo hubiera (se arreglaba editando la dirección y
+  cancelando): se vacían las cachés de transportistas y precios de envío de PrestaShop al cambiar la dirección
+  y al abrir la página, y antes de decir que no hay transporte se recalcula todo una vez.
+- La comisión del método de pago se suma al total con cualquier módulo: josracodfee/josrapaypal, módulos que
+  la dejan marcada en su información (paypalwithfee de 4webs...) o la llevan en el nombre («+ 3,57 €»).
+  Si un módulo cambia el total en el servidor y avisa con updateCart, se repinta el resumen.
