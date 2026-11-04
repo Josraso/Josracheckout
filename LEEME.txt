@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.4 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.2.5 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -144,3 +144,9 @@ NOVEDADES 1.2.0
   transporte y pagos. Antes solo se ponía al pagar: un cliente con NIF-IVA intracomunitario en la dirección de
   facturación veía IVA en el resumen (p. ej. el del transporte) que luego el pedido no llevaba. Una dirección
   de facturación nueva (aún sin guardar) se tiene en cuenta al pagar.
+
+1.2.5
+- Al recargar la página (F5) se mantiene lo elegido: tipo de factura (Particular / Autónomo / Empresa),
+  «Facturar a otra dirección» y la dirección de facturación guardada; la de entrega ya la guardaba el carrito.
+  Se recuerda solo para ese carrito y solo con direcciones del propio cliente. Lo escrito a mano en una
+  dirección nueva lo sigue guardando «Recordar lo escrito» (pestaña General).

@@ -101,10 +101,15 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
 
         $this->prepareCart();
         $this->applyDefaultCarrier();
+        // al recargar la página se recupera lo elegido (tipo de factura, «facturar a otra dirección», direcciones)
+        $state = $this->loadState();
+        if ($state) {
+            $this->syncInvoiceAddress($state);
+        }
         $this->context->cookie->jco_ts = time();
         $this->context->cookie->write();
 
-        $this->context->smarty->assign($this->pageVars());
+        $this->context->smarty->assign($this->pageVars($state ? ['jco' => $state] : []));
         Media::addJsDef(['josracheckout' => $this->jsConfig()]);
         $this->setTemplate('module:josracheckout/views/templates/front/checkout.tpl');
     }
@@ -285,6 +290,44 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             $cart->update();
             $this->flushCaches();
         }
+    }
+
+    /** Claves del formulario que se recuerdan al recargar (solo lo elegido, nunca datos personales) */
+    const STATE_KEYS = ['invoice_type', 'invoice_other', 'delivery_mode', 'invoice_mode'];
+
+    protected function saveState(array $jco)
+    {
+        $state = ['cart' => (int) $this->context->cart->id];
+        foreach (self::STATE_KEYS as $k) {
+            if (isset($jco[$k]) && is_scalar($jco[$k])) {
+                $state[$k] = Tools::substr(preg_replace('/[^a-z0-9_]/i', '', (string) $jco[$k]), 0, 20);
+            }
+        }
+        $this->context->cookie->jco_state = json_encode($state);
+        $this->context->cookie->write();
+    }
+
+    /** Lo elegido antes de recargar, si es de este carrito y las direcciones siguen siendo del cliente */
+    protected function loadState()
+    {
+        $state = json_decode((string) $this->context->cookie->jco_state, true);
+        if (!is_array($state) || (int) (isset($state['cart']) ? $state['cart'] : 0) !== (int) $this->context->cart->id) {
+            return [];
+        }
+        unset($state['cart']);
+        foreach (['delivery_mode', 'invoice_mode'] as $k) {
+            if (isset($state[$k]) && $state[$k] !== 'new' && (!$this->isKnown()
+                || !Customer::customerHasAddress((int) $this->context->customer->id, (int) $state[$k]))) {
+                unset($state[$k]);
+            }
+        }
+        // la entrega la manda siempre el carrito (es la que ya tiene puesta)
+        unset($state['delivery_mode']);
+        if (empty($state['invoice_other'])) {
+            unset($state['invoice_other']);
+        }
+
+        return $state;
     }
 
     protected function currentCarrierKey()
@@ -1694,6 +1737,9 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         $posted = $this->posted();
         $jco = $posted['jco'];
         $all = ['delivery', 'payment', 'summary'];
+        if (in_array($action, ['address', 'invoice', 'fields', 'carrier'], true)) {
+            $this->saveState($jco);
+        }
 
         switch ($action) {
             case 'address':
