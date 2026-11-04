@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.6 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.2.7 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -157,3 +157,12 @@ NOVEDADES 1.2.0
   por NIF-IVA, y se vuelven a leer los productos del carrito.
 - Si el cliente cambia varias veces seguidas, cada bloque se pinta solo con la última respuesta: una respuesta
   vieja que llegue tarde ya no machaca a la buena.
+
+1.2.7
+- Cambiar el tipo de factura (Particular / Autónomo / Empresa) recalcula también impuestos, transporte y pagos
+  (cambia qué dirección factura).
+- Si las reglas de impuestos no dan desglose pero el carrito sí cobra impuestos, el desglose sale con los tipos
+  que ha usado el propio carrito («IVA 23 %»), nunca un «IVA» suelto que no cuadra.
+- Diagnóstico de impuestos: crear por FTP el archivo vacío modules/josracheckout/debug-impuestos.on y cada
+  vez que se pinta el resumen se apunta en modules/josracheckout/log/impuestos.log.php (direcciones del
+  carrito, qué decide vatchecker, impuestos de productos y envío). Borrar el .on para dejarlo.

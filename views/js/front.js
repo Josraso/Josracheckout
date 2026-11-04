@@ -1046,8 +1046,9 @@
       return;
     }
     if (t.matches('[data-jco-itype]')) {
-      // cambian los campos fiscales (razón social, NIF/CIF, recargo...) y los títulos
-      post('fields', {}, ['customer', 'addresses']);
+      // cambian los campos fiscales (razón social, NIF/CIF, recargo...), los títulos y qué dirección factura:
+      // también hay que recalcular impuestos, transporte y pagos
+      post('invoice', {}, ['customer', 'addresses', 'delivery', 'payment', 'summary']);
       return;
     }
     if (t.matches('[data-jco-invoice-other]')) {

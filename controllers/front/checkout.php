@@ -1593,10 +1593,103 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 $lines[] = ['label' => $label, 'value' => $this->price($amount)];
             }
         } elseif ($total > 0) {
-            $lines[] = ['label' => $this->module->l('IVA', 'checkout'), 'value' => $this->price($total)];
+            // las reglas de impuestos no dan nada pero el carrito sí cobra impuestos: se desglosa con los tipos
+            // que ha usado el propio carrito (así el resumen siempre cuadra con lo que se cobra)
+            $byRate = [];
+            foreach ($cart->getProducts() as $p) {
+                $amount = (float) (isset($p['total_wt']) ? $p['total_wt'] : 0) - (float) (isset($p['total']) ? $p['total'] : 0);
+                if ($amount > 0) {
+                    $key = sprintf('%.3f', isset($p['rate']) ? (float) $p['rate'] : 0);
+                    $byRate[$key] = (isset($byRate[$key]) ? $byRate[$key] : 0) + $amount;
+                }
+            }
+            $shipTax = (float) $cart->getOrderTotal(true, Cart::ONLY_SHIPPING) - (float) $cart->getOrderTotal(false, Cart::ONLY_SHIPPING);
+            $shipExcl = (float) $cart->getOrderTotal(false, Cart::ONLY_SHIPPING);
+            if ($shipTax > 0.004 && $shipExcl > 0) {
+                $key = sprintf('%.3f', round($shipTax / $shipExcl * 100, 1));
+                $byRate[$key] = (isset($byRate[$key]) ? $byRate[$key] : 0) + $shipTax;
+            }
+            $sumR = array_sum($byRate);
+            if ($byRate && $sumR > 0) {
+                krsort($byRate, SORT_NUMERIC);
+                foreach ($byRate as $rate => $amount) {
+                    $lines[] = [
+                        'label' => $this->module->l('IVA', 'checkout') . ' ' . rtrim(rtrim(number_format((float) $rate, 2, ',', ''), '0'), ',') . ' %',
+                        'value' => $this->price($amount * $total / $sumR),
+                    ];
+                }
+            } else {
+                $lines[] = ['label' => $this->module->l('IVA', 'checkout'), 'value' => $this->price($total)];
+            }
         }
+        $this->taxDebug($incl, $excl, $raw, $idAddr);
 
         return ['base' => $this->price($excl), 'lines' => $lines];
+    }
+
+    /**
+     * Diagnóstico de impuestos: solo si existe el archivo modules/josracheckout/debug-impuestos.on (se crea por FTP).
+     * Cada vez que se pinta el resumen apunta en modules/josracheckout/log/impuestos.log.php qué direcciones tiene el
+     * carrito, qué decide vatchecker y qué impuestos salen. Borrar el .on para dejar de registrar.
+     */
+    protected function taxDebug($incl, $excl, array $raw, $idTaxAddr)
+    {
+        $dir = _PS_MODULE_DIR_ . 'josracheckout/';
+        if (!is_file($dir . 'debug-impuestos.on')) {
+            return;
+        }
+        try {
+            $cart = $this->context->cart;
+            $addr = function ($id) {
+                $a = new Address((int) $id);
+
+                return Validate::isLoadedObject($a) ? ['id' => (int) $a->id, 'alias' => $a->alias, 'country' => (int) $a->id_country,
+                    'postcode' => $a->postcode, 'vat' => $a->vat_number, 'dni' => $a->dni, 'company' => $a->company] : ['id' => (int) $id];
+            };
+            $vat = null;
+            $vc = Module::getInstanceByName('vatchecker');
+            if ($vc && $vc->active && method_exists($vc, 'canOrderWithoutVat')) {
+                $vat = [
+                    'invoice' => (bool) $vc->canOrderWithoutVat(new Address((int) $cart->id_address_invoice)),
+                    'delivery' => (bool) $vc->canOrderWithoutVat(new Address((int) $cart->id_address_delivery)),
+                ];
+            }
+            $products = [];
+            foreach ($cart->getProducts() as $p) {
+                $products[] = ['id' => (int) $p['id_product'], 'rate' => isset($p['rate']) ? (float) $p['rate'] : null,
+                    'total' => (float) $p['total'], 'total_wt' => (float) $p['total_wt']];
+            }
+            $carrier = new Carrier((int) $cart->id_carrier);
+            $row = [
+                'date' => date('Y-m-d H:i:s'),
+                'action' => (string) Tools::getValue('jco_action', 'pagina'),
+                'post' => array_intersect_key((array) Tools::getValue('jco', []), array_flip(['invoice_type', 'invoice_other', 'delivery_mode', 'invoice_mode'])),
+                'cart' => (int) $cart->id,
+                'tax_address_type' => (string) Configuration::get('PS_TAX_ADDRESS_TYPE'),
+                'tax_address' => (int) $idTaxAddr,
+                'delivery' => $addr($cart->id_address_delivery),
+                'invoice' => $addr($cart->id_address_invoice),
+                'vatchecker_sin_iva' => $vat,
+                'productos' => $products,
+                'envio' => ['carrier' => (int) $cart->id_carrier, 'tax_group' => Validate::isLoadedObject($carrier) ? (int) $carrier->getIdTaxRulesGroup() : 0,
+                    'excl' => (float) $cart->getOrderTotal(false, Cart::ONLY_SHIPPING), 'incl' => (float) $cart->getOrderTotal(true, Cart::ONLY_SHIPPING)],
+                'total' => ['excl' => (float) $excl, 'incl' => (float) $incl],
+                'desglose_reglas' => array_values(array_map(function ($r) { return [$r['name'], round($r['amount'], 2)]; }, $raw)),
+            ];
+            // lleva direcciones de clientes: va en un .php que empieza por exit, así no se puede leer desde la web
+            // (ni con nginx sirviendo estáticos); se lee por FTP
+            if (!is_dir($dir . 'log')) {
+                @mkdir($dir . 'log', 0755);
+                @file_put_contents($dir . 'log/index.php', '<?php exit;');
+            }
+            $file = $dir . 'log/impuestos.log.php';
+            if (!is_file($file) || filesize($file) > 5 * 1024 * 1024) {
+                @file_put_contents($file, "<?php exit; ?>\n");
+            }
+            @file_put_contents($file, json_encode($row, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
+        } catch (Exception $e) {
+            // el diagnóstico nunca debe romper el checkout
+        }
     }
 
     /** Quita los regalos elegidos que el carrito ya no cumple (p. ej. ha bajado del importe del tramo) */
