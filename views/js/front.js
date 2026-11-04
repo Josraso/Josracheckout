@@ -47,9 +47,15 @@
     return p;
   }
 
+  // cada bloque solo se repinta con la respuesta de la última petición que lo pidió: si el cliente cambia de
+  // dirección varias veces seguidas, una respuesta vieja que llega tarde no machaca a la buena
+  var reqSeq = 0;
+  var blockSeq = {};
   function post(action, extra, blocks) {
     var body = collect(extra);
     body.set('jco_action', action);
+    var seq = ++reqSeq;
+    (blocks || []).forEach(function (n) { blockSeq[n] = seq; });
     setBusy(blocks || [], true);
     return fetch(cfg.url, {
       method: 'POST', body: body, credentials: 'same-origin',
@@ -62,6 +68,11 @@
       return { ok: false, errors: [txt.network] };
     }).then(function (resp) {
       setBusy(blocks || [], false);
+      if (resp && resp.blocks) {
+        Object.keys(resp.blocks).forEach(function (n) {
+          if (blockSeq[n] && blockSeq[n] !== seq) { delete resp.blocks[n]; }
+        });
+      }
       return apply(resp);
     });
   }

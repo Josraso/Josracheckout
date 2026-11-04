@@ -354,6 +354,24 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         Cache::clean('Carrier::getAvailableCarrierList_*');
         Cache::clean('getPackageShippingCost_*');
         Cache::clean('Carrier::checkCarrierZone_*');
+        // precios e impuestos: PrestaShop los guarda por país/provincia/CP pero no por NIF-IVA ni por dirección,
+        // así que al cambiar entre dos direcciones del mismo país (una con NIF-IVA y otra sin él) seguían los
+        // de la primera hasta recargar
+        if (method_exists('Product', 'flushPriceCache')) {
+            Product::flushPriceCache();
+        }
+        if (method_exists('Product', 'resetStaticCache')) {
+            Product::resetStaticCache();
+        }
+        if (method_exists('TaxManagerFactory', 'resetStaticCache')) {
+            TaxManagerFactory::resetStaticCache();
+        }
+        Cache::clean('Product::*');
+        Cache::clean('Tax::*');
+        if (Validate::isLoadedObject($this->context->cart)) {
+            // los productos del carrito también se guardan en el propio objeto
+            $this->context->cart->getProducts(true);
+        }
     }
 
     /** País del contexto = el de la dirección de entrega (pagos e impuestos dependen de él) */

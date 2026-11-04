@@ -23,7 +23,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.2.5';
+        $this->version = '1.2.6';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;

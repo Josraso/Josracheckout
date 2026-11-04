@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.5 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.2.6 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -150,3 +150,10 @@ NOVEDADES 1.2.0
   «Facturar a otra dirección» y la dirección de facturación guardada; la de entrega ya la guardaba el carrito.
   Se recuerda solo para ese carrito y solo con direcciones del propio cliente. Lo escrito a mano en una
   dirección nueva lo sigue guardando «Recordar lo escrito» (pestaña General).
+
+1.2.6
+- Impuestos que no se refrescaban al cambiar de dirección (salía el IVA de la dirección anterior hasta recargar):
+  se vacían también las cachés de precios e impuestos de PrestaShop, que van por país y código postal pero no
+  por NIF-IVA, y se vuelven a leer los productos del carrito.
+- Si el cliente cambia varias veces seguidas, cada bloque se pinta solo con la última respuesta: una respuesta
+  vieja que llegue tarde ya no machaca a la buena.
