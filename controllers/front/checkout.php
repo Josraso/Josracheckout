@@ -99,12 +99,25 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             Tools::redirect($this->context->link->getPageLink('cart', null, null, ['action' => 'show']));
         }
 
+        $before = (int) $cart->id_address_delivery . '-' . (int) $cart->id_address_invoice;
         $this->prepareCart();
         $this->applyDefaultCarrier();
         // al recargar la página se recupera lo elegido (tipo de factura, «facturar a otra dirección», direcciones)
         $state = $this->loadState();
-        if ($state) {
-            $this->syncInvoiceAddress($state);
+        if (!$state && $this->isKnown() && (int) $cart->id_address_invoice && (int) $cart->id_address_invoice !== (int) $cart->id_address_delivery
+            && Customer::customerHasAddress((int) $this->context->customer->id, (int) $cart->id_address_invoice)) {
+            // el carrito ya factura a otra dirección (p. ej. la del último pedido): se enseña así, con «Facturar a otra
+            // dirección» marcado, para que lo que se ve sea lo que se cobra
+            $state = ['invoice_other' => '1', 'invoice_mode' => (string) (int) $cart->id_address_invoice];
+        }
+        // la dirección de facturación del carrito siempre igual a lo que se enseña
+        $this->syncInvoiceAddress($state);
+        // si se han cambiado las direcciones en esta misma petición, los precios de los productos ya se calcularon
+        // con la dirección anterior (ver «render» en ajax()): se vuelve a cargar la página una vez
+        if ($before !== (int) $cart->id_address_delivery . '-' . (int) $cart->id_address_invoice && !Tools::getValue('jco_fresh')) {
+            $this->context->cookie->write();
+            $uri = (string) $_SERVER['REQUEST_URI'];
+            Tools::redirect(Tools::getCurrentUrlProtocolPrefix() . Tools::getHttpHost() . $uri . (strpos($uri, '?') === false ? '?' : '&') . 'jco_fresh=1');
         }
         $this->context->cookie->jco_ts = time();
         $this->context->cookie->write();
@@ -1866,8 +1879,8 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 }
                 $this->syncInvoiceAddress($jco);
                 $this->applyDefaultCarrier();
-                // al escribir el código postal no se repinta el formulario (el cliente sigue escribiendo)
-                $this->respond(['ok' => true, 'blocks' => $this->blocks(Tools::getValue('jco_keep_addr') ? $all : array_merge(['addresses'], $all), $posted)]);
+                // los bloques se piden en otra petición: ver «render»
+                $this->respond(['ok' => true, 'refetch' => 1]);
                 // no break
             case 'invoice':
                 // cambio de la dirección de facturación: los impuestos (NIF-IVA intracomunitario, recargo...) y los
@@ -1875,7 +1888,19 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 $this->syncInvoiceAddress($jco);
                 $this->flushCaches();
                 $this->fixDeliveryOption();
-                $this->respond(['ok' => true, 'blocks' => $this->blocks(Tools::getValue('jco_keep_addr') ? $all : array_merge(['customer', 'addresses'], $all), $posted)]);
+                $this->respond(['ok' => true, 'refetch' => 1]);
+                // no break
+            case 'render':
+                /*
+                 * Bloques pintados en una petición nueva, después de cambiar las direcciones. PrestaShop guarda en
+                 * Product::priceCalculation() (variable estática, no se puede vaciar) la dirección de impuestos que
+                 * tenía el carrito al empezar la petición: si en la misma petición se cambia la dirección, los
+                 * productos seguían con el IVA de la anterior y el transporte con el de la nueva (el «1,71 €»).
+                 */
+                $this->applyDefaultCarrier();
+                $allowed = ['customer', 'addresses', 'delivery', 'payment', 'summary'];
+                $want = array_values(array_intersect($allowed, explode(',', (string) Tools::getValue('jco_blocks'))));
+                $this->respond(['ok' => true, 'blocks' => $this->blocks($want ?: $all, $posted)]);
                 // no break
             case 'fields':
                 // solo volver a pintar los formularios (p. ej. «factura a empresa» o país de facturación)

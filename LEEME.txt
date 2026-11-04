@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.7 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.2.8 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -166,3 +166,14 @@ NOVEDADES 1.2.0
 - Diagnóstico de impuestos: crear por FTP el archivo vacío modules/josracheckout/debug-impuestos.on y cada
   vez que se pinta el resumen se apunta en modules/josracheckout/log/impuestos.log.php (direcciones del
   carrito, qué decide vatchecker, impuestos de productos y envío). Borrar el .on para dejarlo.
+
+1.2.8 (probado en una copia de la tienda con un cliente B2B de Portugal)
+- Causa real del «baile» de impuestos: PrestaShop guarda en Product::priceCalculation(), en una variable
+  estática que no se puede vaciar, la dirección de impuestos que tenía el carrito al empezar cada petición.
+  Si en esa misma petición se cambiaba la dirección, los productos seguían con el IVA de la dirección anterior
+  y el transporte con el de la nueva (de ahí el «IVA 1,71 €», o el IVA que no se iba al cambiar de cliente).
+  Ahora, al cambiar de dirección (entrega, facturación, tipo de factura, «otra dirección») se guardan los
+  cambios y los bloques se piden en una segunda petición, que ya calcula todo con las direcciones nuevas.
+  Al abrir la página, si el módulo tiene que cambiar las direcciones del carrito, se recarga una vez sola.
+- Al abrir la página, la dirección de facturación del carrito siempre es la que se enseña; si el carrito ya
+  factura a otra dirección suya (la del último pedido), sale marcado «Facturar a otra dirección» con ella.

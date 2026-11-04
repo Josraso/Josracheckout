@@ -68,6 +68,15 @@
       return { ok: false, errors: [txt.network] };
     }).then(function (resp) {
       setBusy(blocks || [], false);
+      if (resp && resp.refetch && resp.ok) {
+        // las direcciones ya están guardadas: los bloques se piden en una petición nueva para que PrestaShop
+        // calcule todo (productos y transporte) con las direcciones nuevas
+        if (blockSeq[(blocks || [])[0]] && blockSeq[(blocks || [])[0]] !== seq) { return resp; }
+        var again = {};
+        Object.keys(extra || {}).forEach(function (k) { again[k] = extra[k]; });
+        again.jco_blocks = (blocks || []).join(',');
+        return post('render', again, blocks);
+      }
       if (resp && resp.blocks) {
         Object.keys(resp.blocks).forEach(function (n) {
           if (blockSeq[n] && blockSeq[n] !== seq) { delete resp.blocks[n]; }
