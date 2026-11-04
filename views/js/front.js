@@ -821,6 +821,8 @@
     qs('[data-jco-picker-new]', p).hidden = isNew;
     qs('[data-jco-picker-saved]', p).hidden = !isNew;
     if (which === 'delivery') { post('address', {}, ['delivery', 'payment', 'summary']); }
+    // la de facturación también cambia impuestos (NIF-IVA, recargo...) y pagos
+    else if (which === 'invoice') { post('invoice', { jco_keep_addr: 1 }, ['delivery', 'payment', 'summary']); }
   }
   function openPicker(which) {
     var p = pickerOf(which);
@@ -1068,7 +1070,7 @@
       if (biz && !on) {
         post('address', extra, ['addresses', 'delivery', 'payment', 'summary']);
       } else {
-        post('fields', extra, ['addresses']);
+        post('invoice', extra, ['addresses', 'delivery', 'payment', 'summary']);
       }
       return;
     }
@@ -1199,7 +1201,7 @@
       var exc = {};
       exc['jco[' + wc + '_mode]'] = t.getAttribute('data-id');
       exc['jco[' + wc + '_edit]'] = '';
-      if (wc === 'delivery') { post('address', exc, ['addresses', 'delivery', 'payment', 'summary']); } else { post('fields', exc, ['addresses']); }
+      if (wc === 'delivery') { post('address', exc, ['addresses', 'delivery', 'payment', 'summary']); } else { post('invoice', exc, ['addresses', 'delivery', 'payment', 'summary']); }
       return;
     }
     if (t.hasAttribute('data-jco-qty')) {

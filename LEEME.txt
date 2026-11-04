@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.3 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.2.4 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -138,3 +138,9 @@ NOVEDADES 1.2.0
 - La comisión del método de pago se suma al total con cualquier módulo: josracodfee/josrapaypal, módulos que
   la dejan marcada en su información (paypalwithfee de 4webs...) o la llevan en el nombre («+ 3,57 €»).
   Si un módulo cambia el total en el servidor y avisa con updateCart, se repinta el resumen.
+
+1.2.4
+- Al elegir o cambiar la dirección de facturación (guardada) se pone ya en el carrito y se recalculan resumen,
+  transporte y pagos. Antes solo se ponía al pagar: un cliente con NIF-IVA intracomunitario en la dirección de
+  facturación veía IVA en el resumen (p. ej. el del transporte) que luego el pedido no llevaba. Una dirección
+  de facturación nueva (aún sin guardar) se tiene en cuenta al pagar.

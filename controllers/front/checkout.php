@@ -264,6 +264,29 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         $this->fixDeliveryOption();
     }
 
+    /**
+     * Dirección de facturación del carrito según lo elegido en el checkout, para que el resumen muestre los mismos
+     * impuestos que tendrá el pedido (vatchecker quita el IVA con el NIF-IVA de la dirección de facturación cuando
+     * la tienda calcula los impuestos por ella). Una dirección de facturación nueva todavía no existe: hasta pagar
+     * se usa la de entrega.
+     */
+    protected function syncInvoiceAddress(array $jco)
+    {
+        $cart = $this->context->cart;
+        $other = !empty($jco['invoice_other']);
+        $mode = isset($jco['invoice_mode']) ? (string) $jco['invoice_mode'] : 'new';
+        $id = (int) $cart->id_address_delivery;
+        if ($other && $mode !== 'new' && $this->isKnown()
+            && Customer::customerHasAddress((int) $this->context->customer->id, (int) $mode)) {
+            $id = (int) $mode;
+        }
+        if ($id && (int) $cart->id_address_invoice !== $id) {
+            $cart->id_address_invoice = $id;
+            $cart->update();
+            $this->flushCaches();
+        }
+    }
+
     protected function currentCarrierKey()
     {
         $opt = $this->context->cart->getDeliveryOption(null, true);
@@ -1684,9 +1707,18 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                         isset($posted['delivery']['postcode']) ? (string) $posted['delivery']['postcode'] : '',
                         isset($posted['delivery']['city']) ? (string) $posted['delivery']['city'] : '');
                 }
+                $this->syncInvoiceAddress($jco);
                 $this->applyDefaultCarrier();
                 // al escribir el código postal no se repinta el formulario (el cliente sigue escribiendo)
                 $this->respond(['ok' => true, 'blocks' => $this->blocks(Tools::getValue('jco_keep_addr') ? $all : array_merge(['addresses'], $all), $posted)]);
+                // no break
+            case 'invoice':
+                // cambio de la dirección de facturación: los impuestos (NIF-IVA intracomunitario, recargo...) y los
+                // pagos pueden depender de ella, así que se pone ya en el carrito y se recalcula el resumen
+                $this->syncInvoiceAddress($jco);
+                $this->flushCaches();
+                $this->fixDeliveryOption();
+                $this->respond(['ok' => true, 'blocks' => $this->blocks(Tools::getValue('jco_keep_addr') ? $all : array_merge(['customer', 'addresses'], $all), $posted)]);
                 // no break
             case 'fields':
                 // solo volver a pintar los formularios (p. ej. «factura a empresa» o país de facturación)
