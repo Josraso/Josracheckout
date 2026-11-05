@@ -2428,6 +2428,24 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             $this->respond(['ok' => false, 'reload' => true, 'errors' => [$this->module->l('Algún producto ya no tiene stock suficiente. Revisa el carrito.', 'checkout')]]);
         }
 
+        // 7) comprobación final con lo guardado de verdad en la base de datos: el pago (o el banco, más tarde) crea
+        // el pedido con el carrito tal como esté guardado, así que tiene que llevar direcciones reales del cliente
+        $idCustomer = (int) $this->context->customer->id;
+        $saved = Db::getInstance()->getRow('SELECT `id_address_delivery`, `id_address_invoice` FROM `' . _DB_PREFIX_ . 'cart` WHERE `id_cart` = ' . (int) $cart->id);
+        $wantInvoice = $invoiceOther ? (int) $idInvoice : (int) $idDelivery;
+        if (!$saved || (int) $saved['id_address_delivery'] !== (int) $idDelivery || (int) $saved['id_address_invoice'] !== $wantInvoice) {
+            // el objeto del carrito no se guardó (validación de algún campo, otro módulo...): se escribe directamente
+            Db::getInstance()->update('cart', ['id_address_delivery' => (int) $idDelivery, 'id_address_invoice' => $wantInvoice], '`id_cart` = ' . (int) $cart->id);
+            $cart->id_address_delivery = (int) $idDelivery;
+            $cart->id_address_invoice = $wantInvoice;
+            PrestaShopLogger::addLog(sprintf('josracheckout: el carrito %d no había guardado sus direcciones (entrega %d, facturación %d); se han escrito directamente (entrega %d, facturación %d).',
+                (int) $cart->id, $saved ? (int) $saved['id_address_delivery'] : 0, $saved ? (int) $saved['id_address_invoice'] : 0, (int) $idDelivery, $wantInvoice), 2, null, 'Cart', (int) $cart->id, true);
+        }
+        if (!Josracheckout::addressOf($idDelivery, $idCustomer) || !Josracheckout::addressOf($wantInvoice, $idCustomer)) {
+            $this->failLog('direcciones finales', [], ['entrega ' . (int) $idDelivery . ', facturación ' . $wantInvoice . ' no son direcciones válidas del cliente ' . $idCustomer]);
+            $this->respond(['ok' => false, 'reload' => true, 'errors' => [$this->module->l('No se han podido guardar tus direcciones. Recarga la página y vuelve a pulsar «Pagar».', 'checkout')]]);
+        }
+
         // los pagos se vuelven a pintar: algunos módulos meten en su formulario datos del cliente o del carrito
         $this->respond(['ok' => true, 'blocks' => $this->blocks(['payment'], $posted)]);
     }

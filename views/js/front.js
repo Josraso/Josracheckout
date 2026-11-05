@@ -155,6 +155,8 @@
   }
 
   function afterRender(names) {
+    // pagos repintados (algo ha cambiado): hay que volver a pasar por «Pagar» antes de enviar un formulario de pago
+    if (names.indexOf('payment') !== -1 && !busyPay) { payAllowed = false; }
     restoreChecks();
     paymentDefault();
     paymentUi();
@@ -510,6 +512,7 @@
     var form = holder ? holder.querySelector('form') : null;
     if (!form) { lockPay(false); showErrors([txt.error]); return; }
     emit('jcoBeforePayment', { option: sel.id });
+    payAllowed = true;
     if (typeof form.requestSubmit === 'function') {
       form.requestSubmit();
     } else {
@@ -517,6 +520,21 @@
       if (b) { b.click(); } else { form.submit(); }
     }
   }
+
+  /*
+   * Ningún formulario de pago sale sin haber guardado antes cliente y direcciones en el carrito: si se envía por
+   * otro camino (Enter en un campo, el JavaScript de un módulo, un botón propio...), se para y se hace el
+   * proceso normal de «Pagar». Hay pagos que crean el pedido nada más empezar (Aplazame con «crear pedido
+   * primero», transferencia...) con el carrito tal como esté.
+   */
+  var payAllowed = false;
+  root.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || !f.closest || !f.closest('[data-jco-block="payment"]') || payAllowed) { return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!busyPay) { pay(); }
+  }, true);
 
   function lockPay(on) {
     qsa('[data-jco-pay], [data-jco-pay-proxy]', document).forEach(function (b) {

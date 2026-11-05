@@ -23,7 +23,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.2.8';
+        $this->version = '1.2.9';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -41,7 +41,8 @@ class Josracheckout extends Module
         return parent::install()
             && JcoConfig::install()
             && $this->registerHook('actionDispatcher')
-            && $this->registerHook('moduleRoutes');
+            && $this->registerHook('moduleRoutes')
+            && $this->registerHook('actionObjectOrderAddBefore');
     }
 
     public function uninstall()
@@ -74,6 +75,50 @@ class Josracheckout extends Module
             return;
         }
         Tools::redirect($this->context->link->getModuleLink($this->name, 'checkout'));
+    }
+
+    /**
+     * Seguro final: ningún pedido se guarda sin dirección de facturación (venga del checkout, de un pago que avisa
+     * más tarde o de cualquier módulo). Solo actúa si la de facturación no existe (0, borrada de la base de datos,
+     * de otro cliente o la provisional del checkout); entonces pone la de entrega, si esa sí es del cliente, que es
+     * lo mismo que hace PrestaShop con «usar la misma dirección». Si la de entrega tampoco vale, no toca nada.
+     * Cada corrección queda en Parámetros avanzados > Registros para poder revisarla.
+     */
+    public function hookActionObjectOrderAddBefore($params)
+    {
+        $order = isset($params['object']) ? $params['object'] : null;
+        if (!($order instanceof Order)) {
+            return;
+        }
+        $idCustomer = (int) $order->id_customer;
+        $inv = (int) $order->id_address_invoice;
+        $del = (int) $order->id_address_delivery;
+        if (self::addressOf($inv, $idCustomer)) {
+            return;
+        }
+        if (self::addressOf($del, $idCustomer)) {
+            $order->id_address_invoice = $del;
+            if ((int) $order->id_cart) {
+                Db::getInstance()->update('cart', ['id_address_invoice' => $del], '`id_cart` = ' . (int) $order->id_cart);
+            }
+            PrestaShopLogger::addLog(sprintf('josracheckout: el pedido del carrito %d llegaba sin dirección de facturación válida (%d); se ha puesto la de entrega (%d). Revise que la factura sea correcta.',
+                (int) $order->id_cart, $inv, $del), 2, null, 'Cart', (int) $order->id_cart, true);
+
+            return;
+        }
+        PrestaShopLogger::addLog(sprintf('josracheckout: el pedido del carrito %d llega sin direcciones válidas (entrega %d, facturación %d) y no se ha podido corregir. Revíselo a mano.',
+            (int) $order->id_cart, $del, $inv), 3, null, 'Cart', (int) $order->id_cart, true);
+    }
+
+    /** ¿Es una dirección real de ese cliente? (existe, es suya y no es la provisional del checkout) */
+    public static function addressOf($idAddress, $idCustomer)
+    {
+        if ((int) $idAddress <= 0 || (int) $idCustomer <= 0) {
+            return false;
+        }
+        $row = Db::getInstance()->getRow('SELECT `id_customer`, `alias` FROM `' . _DB_PREFIX_ . 'address` WHERE `id_address` = ' . (int) $idAddress);
+
+        return $row && (int) $row['id_customer'] === (int) $idCustomer && (string) $row['alias'] !== 'jco-tmp';
     }
 
     /** Dirección bonita: /finalizar-compra */

@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.8 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.2.9 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -177,3 +177,13 @@ NOVEDADES 1.2.0
   Al abrir la página, si el módulo tiene que cambiar las direcciones del carrito, se recarga una vez sola.
 - Al abrir la página, la dirección de facturación del carrito siempre es la que se enseña; si el carrito ya
   factura a otra dirección suya (la del último pedido), sale marcado «Facturar a otra dirección» con ella.
+
+1.2.9 (seguro de direcciones)
+- Ningún pedido se guarda sin dirección de facturación: si llega con 0, con una dirección que no existe, de otro
+  cliente o la provisional del checkout, se pone la de entrega (solo si esa es del cliente) y queda apuntado en
+  Parámetros avanzados > Registros con el carrito. Si la de entrega tampoco vale, no se toca y se avisa como error.
+  Vale para cualquier forma de pago, también las que crean el pedido al empezar (Aplazame con «crear pedido
+  primero») o cuando avisa el banco.
+- Al pulsar «Pagar» se comprueba lo que ha quedado guardado de verdad en el carrito: si no coincide con las
+  direcciones elegidas se escribe directamente, y si no son direcciones del cliente no se deja seguir al pago.
+- Ningún formulario de pago se puede enviar sin pasar por «Pagar» (Enter en un campo, JavaScript de un módulo…).
