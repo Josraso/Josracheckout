@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.2.9 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.3.1 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -198,3 +198,8 @@ NOVEDADES 1.2.0
   con la cabecera simplificada el menú del tema no existe y su JavaScript lo buscaba igualmente. Se añade un hueco
   vacío e invisible con lo que busca.
 
+
+1.3.1
+- Destinos sin impuestos (Canarias, Ceuta, Melilla, fuera de la UE… es decir, cuando con la dirección del cliente el
+  precio con y sin impuestos es el mismo): los transportes ya no dicen «imp. incl.» sino «sin impuestos», y bajo el
+  total sale «(sin impuestos)» en vez de «(impuestos inc.)». Los importes no cambian; solo el texto.

@@ -102,7 +102,9 @@
     </div>
   {/if}
   <div class="jco-totals__big"><span>{$cart.totals.total.label}</span><b data-jco-total data-base="{$cart.totals.total.value}" data-base-amount="{$cart.totals.total.amount}">{$cart.totals.total.value}</b></div>
-  {if $s.tax_mode == 'none' || $s.tax_mode == 'full'}
+  {if isset($s.tax_free) && $s.tax_free}
+    <div class="jco-totals__tax">{l s='(sin impuestos)' mod='josracheckout'}</div>
+  {elseif $s.tax_mode == 'none' || $s.tax_mode == 'full'}
     {if isset($cart.labels.tax_short) && $cart.labels.tax_short}<div class="jco-totals__tax">{$cart.labels.tax_short}</div>{/if}
   {elseif isset($cart.subtotals.tax) && $cart.subtotals.tax && $cart.subtotals.tax.value}
     <div class="jco-totals__tax">{$cart.subtotals.tax.label} {$cart.subtotals.tax.value}</div>

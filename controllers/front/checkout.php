@@ -1334,6 +1334,14 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             $opt['key'] = (string) $key;
             $opt['sort'] = isset($order[(string) $ref]) ? $order[(string) $ref] : 1000 + count($list);
             $opt['is_free_price'] = $this->isFreeOption($cart, $key);
+            // destino sin impuestos (Canarias, Ceuta, Melilla, fuera de la UE...): no decir «imp. incl.»
+            $noTax = $opt['is_free_price'] ? null : $this->optionTaxFree($cart, $key);
+            if ($noTax !== null) {
+                $opt['price'] = Configuration::get('PS_TAX_DISPLAY')
+                    ? sprintf($this->module->l('%s sin impuestos', 'checkout'), $this->price($noTax))
+                    : $this->price($noTax);
+                $opt['tax_free'] = true;
+            }
             $list[] = $opt;
         }
         usort($list, function ($a, $b) {
@@ -1409,6 +1417,35 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         }
 
         return (float) $list[$id][$key]['total_price_with_tax'] <= 0;
+    }
+
+    /**
+     * Precio del transporte si a esta dirección no se le cobra impuesto (con y sin impuestos iguales);
+     * null si lleva impuestos o no se sabe.
+     */
+    protected function optionTaxFree(Cart $cart, $key)
+    {
+        $list = $cart->getDeliveryOptionList();
+        $id = (int) $cart->id_address_delivery;
+        if (!Configuration::get('PS_TAX') || !isset($list[$id][$key]['total_price_without_tax'])) {
+            return null;
+        }
+        $incl = (float) $list[$id][$key]['total_price_with_tax'];
+        $excl = (float) $list[$id][$key]['total_price_without_tax'];
+
+        return ($excl > 0 && abs($incl - $excl) < 0.005) ? $excl : null;
+    }
+
+    /** ¿El carrito entero va sin impuestos con la dirección actual? */
+    protected function cartTaxFree(Cart $cart)
+    {
+        if (!Configuration::get('PS_TAX') || !$cart->nbProducts()) {
+            return false;
+        }
+        $incl = (float) $cart->getOrderTotal(true, Cart::BOTH);
+        $excl = (float) $cart->getOrderTotal(false, Cart::BOTH);
+
+        return $excl > 0 && abs($incl - $excl) < 0.005;
     }
 
     /** Barra «te faltan X € para el envío gratis» */
@@ -1559,6 +1596,7 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             'applied' => $applied,
             'gifts' => $this->giftVars(),
             'tax_mode' => (string) JcoConfig::get('TAX_DISPLAY'),
+            'tax_free' => $this->cartTaxFree($cart),
             'taxes' => JcoConfig::get('TAX_DISPLAY') === 'full' ? $this->taxBreakdown() : [],
             'hook_top' => Hook::exec('displayCheckoutSummaryTop'),
             'vouchers_allowed' => (bool) CartRule::isFeatureActive(),
