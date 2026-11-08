@@ -16,6 +16,7 @@ if (!defined('_PS_VERSION_')) {
 
 require_once dirname(__FILE__) . '/classes/JcoConfig.php';
 require_once dirname(__FILE__) . '/classes/JcoAdmin.php';
+require_once dirname(__FILE__) . '/classes/JosraCcfStatus.php';
 
 class Josracheckout extends Module
 {
@@ -23,7 +24,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.2.9';
+        $this->version = '1.3.0';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;

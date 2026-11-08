@@ -201,6 +201,7 @@ class JcoAdmin
                 }, explode(',', (string) Tools::getValue('payment_order')))));
                 JcoConfig::setJson('PAYMENT_ORDER', $order);
                 JcoConfig::set('PAYMENT_DEFAULT', preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) Tools::getValue('PAYMENT_DEFAULT')));
+                JcoConfig::set('CCF_AUTOHIDE', (int) (bool) Tools::getValue('CCF_AUTOHIDE'));
                 $errors = array_merge($errors, $this->savePaymentLogos());
                 break;
 
@@ -498,6 +499,12 @@ class JcoAdmin
             'jco_items' => $this->ordered($mods, JcoConfig::getJson('PAYMENT_ORDER')),
             'jco_default' => (string) JcoConfig::get('PAYMENT_DEFAULT'),
             'jco_pay_options' => $options,
+            'jco_ccf' => [
+                'installed' => Module::isInstalled('caixabankconsumerfinance'),
+                'on' => (int) JcoConfig::get('CCF_AUTOHIDE'),
+                'down' => JosraCcfStatus::isDown(),
+                'since' => JosraCcfStatus::downSince() ? date('d/m/Y H:i', JosraCcfStatus::downSince()) : '',
+            ],
         ]);
     }
 

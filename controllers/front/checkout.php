@@ -1448,12 +1448,42 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         ];
     }
 
+    /**
+     * CaixaBank no operativo (y la opción de ocultarlo activada): su forma de pago no se ofrece.
+     * Si toca volver a probar (cada 15 minutos) y el carrito llega al importe mínimo, se prueba aquí.
+     */
+    protected function ccfAvailable(Cart $cart)
+    {
+        if (!JcoConfig::get('CCF_AUTOHIDE') || !JosraCcfStatus::isDown()) {
+            return true;
+        }
+        if (!JosraCcfStatus::probeDue()) {
+            return false;
+        }
+        $total = round((float) $cart->getOrderTotal(true, Cart::BOTH), 2);
+        if (!JosraCcfStatus::failureMeansDown($total)) {
+            return false; // importe bajo: una respuesta vacía no dice nada, se espera a otra prueba
+        }
+        JosraCcfStatus::claimProbe();
+        $res = JosraCcfStatus::rateList($total);
+        if ($res['state'] === 'ok') {
+            JosraCcfStatus::markUp();
+
+            return true;
+        }
+
+        return false;
+    }
+
     protected function paymentVars()
     {
         $cart = $this->context->cart;
         $isFree = 0 == (float) $cart->getOrderTotal(true, Cart::BOTH);
         $finder = new PaymentOptionsFinder();
         $options = $finder->present($isFree);
+        if (is_array($options) && isset($options['caixabankconsumerfinance']) && !$this->ccfAvailable($cart)) {
+            unset($options['caixabankconsumerfinance']);
+        }
         $order = $this->orderIndex('PAYMENT_ORDER');
         $groups = [];
         $i = 0;

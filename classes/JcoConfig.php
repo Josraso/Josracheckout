@@ -43,6 +43,7 @@ class JcoConfig
             'CARRIER_DEFAULT' => 'ps',
             'TAX_DISPLAY' => 'ps',
             'PAYMENT_DEFAULT' => '',
+            'CCF_AUTOHIDE' => 1,
             'PAYMENT_LOGOS' => '{}',
             'PAYMENT_SEEN' => '{}',
             'COLOR_ACCENT' => '#f6b800',

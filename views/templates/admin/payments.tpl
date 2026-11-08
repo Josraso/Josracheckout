@@ -27,6 +27,26 @@
         <p class="help-block">{l s='Si ese módulo no se ofrece para el pedido (por importe, país...), se marca el primero. Si tiene varias opciones (tarjeta y Bizum), se marca la primera.' mod='josracheckout'}</p>
       </div>
     </div>
+    <div class="form-group" style="margin-top:15px">
+      <label class="control-label col-lg-4">{l s='Ocultar CaixaBank cuando no esté operativo' mod='josracheckout'}</label>
+      <div class="col-lg-5">
+        <span class="switch prestashop-switch fixed-width-lg">
+          <input type="radio" name="CCF_AUTOHIDE" id="CCF_AUTOHIDE_on" value="1"{if $jco_ccf.on} checked="checked"{/if}>
+          <label for="CCF_AUTOHIDE_on">{l s='Sí' mod='josracheckout'}</label>
+          <input type="radio" name="CCF_AUTOHIDE" id="CCF_AUTOHIDE_off" value="0"{if !$jco_ccf.on} checked="checked"{/if}>
+          <label for="CCF_AUTOHIDE_off">{l s='No' mod='josracheckout'}</label>
+          <a class="slide-button btn"></a>
+        </span>
+        <p class="help-block">
+          {if $jco_ccf.installed}
+            {l s='CaixaBank no tiene horario fijo: a ratos su servicio no responde. Activado, mientras no esté operativo su forma de pago no se ofrece (si estaba marcada, el cliente elige otra). Lo detecta Josra Ficha de producto al pedir tarifas, o este checkout cada 15 minutos como mucho.' mod='josracheckout'}
+            {if $jco_ccf.down}<br><strong>{l s='Ahora: NO operativo desde el' mod='josracheckout'} {$jco_ccf.since|escape:'html':'UTF-8'}.</strong>{else}<br>{l s='Ahora: operativo.' mod='josracheckout'}{/if}
+          {else}
+            {l s='El módulo caixabankconsumerfinance no está instalado: esta opción no hace nada.' mod='josracheckout'}
+          {/if}
+        </p>
+      </div>
+    </div>
     <h4 style="margin-top:25px"><i class="icon-picture"></i> {l s='Logos de los métodos de pago' mod='josracheckout'}</h4>
     {if $jco_pay_options}
       <p class="help-block">{l s='Sube un logo para las opciones que no traen o cuyo logo no te gusta (png, jpg, gif o webp, recomendado unos 180 x 52 px con fondo transparente). «Usar siempre» lo pone aunque el módulo traiga el suyo.' mod='josracheckout'}</p>

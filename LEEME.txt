@@ -187,3 +187,14 @@ NOVEDADES 1.2.0
 - Al pulsar «Pagar» se comprueba lo que ha quedado guardado de verdad en el carrito: si no coincide con las
   direcciones elegidas se escribe directamente, y si no son direcciones del cliente no se deja seguir al pago.
 - Ningún formulario de pago se puede enviar sin pasar por «Pagar» (Enter en un campo, JavaScript de un módulo…).
+
+1.3.0
+- «Ocultar CaixaBank cuando no esté operativo» (pestaña Pago, activada por defecto): CaixaBank no tiene horario fijo y a
+  ratos su servicio no responde. Mientras está marcado como no operativo su forma de pago no se ofrece; si el cliente
+  la tenía elegida, elige otra. La marca la pone Josra Ficha de producto (1.3.0 o posterior) al pedir tarifas, y la
+  comparten los dos módulos. Cada 15 minutos como mucho se vuelve a probar (también desde aquí, con el total del
+  carrito) y en cuanto responde vuelve a salir. Sin el módulo de CaixaBank la opción no hace nada.
+- Error de JavaScript del tema Warehouse en el checkout («Cannot read properties of null (reading 'querySelector')»):
+  con la cabecera simplificada el menú del tema no existe y su JavaScript lo buscaba igualmente. Se añade un hueco
+  vacío e invisible con lo que busca.
+
