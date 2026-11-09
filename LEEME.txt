@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.3.1 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.4.0 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -203,3 +203,9 @@ NOVEDADES 1.2.0
 - Destinos sin impuestos (Canarias, Ceuta, Melilla, fuera de la UE… es decir, cuando con la dirección del cliente el
   precio con y sin impuestos es el mismo): los transportes ya no dicen «imp. incl.» sino «sin impuestos», y bajo el
   total sale «(sin impuestos)» en vez de «(impuestos inc.)». Los importes no cambian; solo el texto.
+
+1.4.0
+- Conectado al servidor de actualizaciones de josra: una vez al día avisa al servidor de dónde está instalado,
+  y en la configuración del módulo hay un bloque «Actualizaciones» para comprobar y actualizar desde la tienda
+  (con copia de seguridad previa). En PrestaShop 8.1+ la versión nueva sale también en Gestor de módulos >
+  Actualizaciones. Sin cambios en el funcionamiento del checkout.

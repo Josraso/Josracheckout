@@ -14,6 +14,7 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+require_once dirname(__FILE__) . '/classes/JosracheckoutUpdater.php';
 require_once dirname(__FILE__) . '/classes/JcoConfig.php';
 require_once dirname(__FILE__) . '/classes/JcoAdmin.php';
 require_once dirname(__FILE__) . '/classes/JosraCcfStatus.php';
@@ -24,7 +25,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.3.1';
+        $this->version = '1.4.0';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -43,12 +44,33 @@ class Josracheckout extends Module
             && JcoConfig::install()
             && $this->registerHook('actionDispatcher')
             && $this->registerHook('moduleRoutes')
-            && $this->registerHook('actionObjectOrderAddBefore');
+            && $this->registerHook('actionObjectOrderAddBefore')
+            && $this->getUpdater()->registerHooks();
     }
 
     public function uninstall()
     {
+        Configuration::deleteByName('JOSRACHECKOUT_UPD_TS');
+        Configuration::deleteByName('JOSRACHECKOUT_UPD_INFO');
+
         return JcoConfig::uninstall() && parent::uninstall();
+    }
+
+    public function getUpdater()
+    {
+        return new JosracheckoutUpdater($this);
+    }
+
+    /** Aviso diario al servidor de actualizaciones (solo en el back-office) */
+    public function hookActionAdminControllerSetMedia($params)
+    {
+        $this->getUpdater()->maybePing();
+    }
+
+    /** PS 8.1+: la versión nueva aparece en Gestor de módulos > Actualizaciones */
+    public function hookActionListModules($params)
+    {
+        return $this->getUpdater()->getNativeModuleList();
     }
 
     /** ¿El checkout propio está activo? */
@@ -142,9 +164,18 @@ class Josracheckout extends Module
 
     public function getContent()
     {
-        $admin = new JcoAdmin($this);
+        $updater = $this->getUpdater();
+        $output = $updater->processRequest();
 
-        return $admin->run();
+        $admin = new JcoAdmin($this);
+        $formularios = $admin->run();
+
+        $info = $updater->getInfo();
+        $panel = $updater->renderPanel();
+
+        return !empty($info['update_available'])
+            ? $output . $panel . $formularios
+            : $output . $formularios . $panel;
     }
 
     /** Para las plantillas del back office */
