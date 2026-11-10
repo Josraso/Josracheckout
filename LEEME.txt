@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.4.0 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.4.1 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -209,3 +209,6 @@ NOVEDADES 1.2.0
   y en la configuración del módulo hay un bloque «Actualizaciones» para comprobar y actualizar desde la tienda
   (con copia de seguridad previa). En PrestaShop 8.1+ la versión nueva sale también en Gestor de módulos >
   Actualizaciones. Sin cambios en el funcionamiento del checkout.
+
+1.4.1
+- Clave propia del módulo en el servidor de actualizaciones: ya no comparte clave con otros módulos. Además avisa al servidor cuando se desinstala y del resultado de cada actualización hecha desde la configuración (si falla, con el motivo). Sin cambios en el funcionamiento del módulo.

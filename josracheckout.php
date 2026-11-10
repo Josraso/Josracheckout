@@ -25,7 +25,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.4.0';
+        $this->version = '1.4.1';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -50,6 +50,9 @@ class Josracheckout extends Module
 
     public function uninstall()
     {
+        // Aviso al servidor de actualizaciones (no impide desinstalar si no responde)
+        $this->getUpdater()->notifyUninstall();
+
         Configuration::deleteByName('JOSRACHECKOUT_UPD_TS');
         Configuration::deleteByName('JOSRACHECKOUT_UPD_INFO');
 
