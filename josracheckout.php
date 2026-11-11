@@ -25,7 +25,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.4.2';
+        $this->version = '1.4.3';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -55,6 +55,8 @@ class Josracheckout extends Module
 
         Configuration::deleteByName('JOSRACHECKOUT_UPD_TS');
         Configuration::deleteByName('JOSRACHECKOUT_UPD_INFO');
+        Configuration::deleteByName('JOSRACHECKOUT_UPD_SU');
+        Configuration::deleteByName('JOSRACHECKOUT_UPD_LT');
 
         return JcoConfig::uninstall() && parent::uninstall();
     }
