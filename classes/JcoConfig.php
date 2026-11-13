@@ -50,6 +50,8 @@ class JcoConfig
             'COLOR_ACCENT_TEXT' => '#1b1b1f',
             'COLOR_INK' => '#1b1b1f',
             'NATIVE_PARAM' => 1,
+            'ACCOUNT_REGISTER' => 0,
+            'ACCOUNT_ADDRESSES' => 0,
         ];
     }
 

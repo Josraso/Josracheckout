@@ -212,6 +212,8 @@ class JcoAdmin
                 break;
 
             case 'addresses':
+                JcoConfig::set('ACCOUNT_REGISTER', (int) (bool) Tools::getValue('ACCOUNT_REGISTER'));
+                JcoConfig::set('ACCOUNT_ADDRESSES', (int) (bool) Tools::getValue('ACCOUNT_ADDRESSES'));
                 JcoConfig::set('PHOTON', (int) (bool) Tools::getValue('PHOTON'));
                 $ids = Tools::getValue('PHOTON_COUNTRIES');
                 JcoConfig::setJson('PHOTON_COUNTRIES', array_values(array_filter(array_map('intval', is_array($ids) ? $ids : []))));
@@ -338,6 +340,8 @@ class JcoAdmin
                         'desc' => $this->l('Particular: nombre y DNI/NIE. Autónomo: a su nombre con NIF obligatorio (y recargo de equivalencia). Empresa: razón social y CIF obligatorios. Con un solo tipo no se muestra el selector.'),
                         'values' => ['query' => $typeQuery, 'id' => 'id', 'name' => 'name']],
                     $this->select('INVOICE_DEFAULT', $this->l('Tipo marcado por defecto'), $typeNames, $this->l('A los clientes que ya compraron a nombre de una empresa se les marca «Empresa».')),
+                    $this->sw('ACCOUNT_REGISTER', $this->l('Crear cuenta con tipo y dirección'), $this->l('La página «Crear cuenta» de la tienda se cambia por la del módulo: el cliente elige Particular, Autónomo o Empresa y pone sus datos y su dirección de facturación de una vez (la dirección es obligatoria). Funciona aunque la compra en un paso esté apagada. Si lo desactivas, vuelve al instante el registro de PrestaShop.')),
+                    $this->sw('ACCOUNT_ADDRESSES', $this->l('Direcciones de «Mi cuenta» con tipo'), $this->l('Añadir y editar direcciones desde «Mi cuenta» con el mismo selector Particular / Autónomo / Empresa y los mismos campos que el checkout. Borrar sigue siendo de PrestaShop.')),
                     ['type' => 'text', 'label' => $this->l('Campos de módulos para autónomos y empresas'), 'name' => 'COMPANY_EXTRA',
                         'desc' => $this->l('Nombres de campos que añaden otros módulos y que solo deben salir con la factura de autónomo o empresa, separados por comas (p. ej. equivalencesurcharge del recargo de equivalencia).')],
                 ],

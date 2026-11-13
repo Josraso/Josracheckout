@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.4.2 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.5.0 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.
@@ -13,6 +13,17 @@ INSTALAR Y PROBAR SIN TOCAR LA TIENDA
    pedido de PrestaShop siempre puedes ver el original.
 4. Si cambias la dirección de la página, guarda en Parámetros de la tienda > Tráfico y SEO para regenerar
    las rutas (y borra la caché).
+
+CREAR CUENTA Y DIRECCIONES DE «MI CUENTA» CON EL TIPO DE CLIENTE (1.5.0)
+- Configurar > Direcciones > «Crear cuenta con tipo y dirección»: la página «Crear cuenta» de la tienda
+  abre la del módulo. El cliente elige Particular / Autónomo / Empresa y pone sus datos y su dirección de
+  facturación de una vez (obligatoria). Mismos campos y comprobaciones que el checkout. El nombre de la
+  dirección es el de la cuenta (no se pide dos veces).
+- «Direcciones de Mi cuenta con tipo»: añadir y editar direcciones con el mismo selector. Borrar sigue
+  siendo de PrestaShop.
+- Funcionan aunque la compra en un paso esté apagada. Apagadas, vuelven al instante las de PrestaShop.
+  Con «?native=1» se abre la página original.
+- La compra como invitado no cambia: el checkout ya tiene su selector.
 
 CÓMO FUNCIONA (para entender lo que veas)
 - Usa los formularios y clases del checkout de PrestaShop: crear cliente/invitado, direcciones,

@@ -25,7 +25,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.4.5';
+        $this->version = '1.5.0';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -85,24 +85,50 @@ class Josracheckout extends Module
     }
 
     /**
-     * La página "order" de PrestaShop se manda a la del módulo (antes de que se ejecute su controlador).
-     * Con ?native=1 se puede abrir el checkout de PrestaShop (para comparar o si algo falla).
+     * Antes de que PrestaShop ejecute su controlador:
+     * - la página "order" se manda a la del módulo (con ?native=1 se puede abrir el checkout de PrestaShop);
+     * - «Crear cuenta» y las direcciones de «Mi cuenta», a las del módulo si están activadas
+     *   (independientes de la compra en un paso).
      */
     public function hookActionDispatcher($params)
     {
-        if (!self::isActive() || empty($params['controller_class'])) {
+        if (empty($params['controller_class']) || !Module::isEnabled($this->name)) {
             return;
         }
         if (isset($params['controller_type']) && (int) $params['controller_type'] !== (int) Dispatcher::FC_FRONT) {
             return;
         }
-        if (!in_array($params['controller_class'], ['OrderController', 'OrderOpcController'], true)) {
+        $class = $params['controller_class'];
+        if (in_array($class, ['OrderController', 'OrderOpcController'], true)) {
+            if (!self::isActive() || (JcoConfig::get('NATIVE_PARAM') && Tools::getIsset('native')) || Tools::getValue('ajax')) {
+                return;
+            }
+            Tools::redirect($this->context->link->getModuleLink($this->name, 'checkout'));
+        }
+
+        // solo al abrir la página (los envíos de formularios y las peticiones AJAX siguen yendo a PrestaShop)
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET' || Tools::getValue('ajax')
+            || (JcoConfig::get('NATIVE_PARAM') && Tools::getIsset('native'))) {
             return;
         }
-        if ((JcoConfig::get('NATIVE_PARAM') && Tools::getIsset('native')) || Tools::getValue('ajax')) {
-            return;
+        $back = (string) Tools::getValue('back');
+        if (JcoConfig::get('ACCOUNT_REGISTER')
+            && ($class === 'RegistrationController' || ($class === 'AuthController' && Tools::getValue('create_account')))) {
+            $customer = $this->context->customer;
+            if (!$customer || !$customer->isLogged() || $customer->is_guest) {
+                Tools::redirect($this->context->link->getModuleLink($this->name, 'registro', $back !== '' ? ['back' => $back] : [], true));
+            }
         }
-        Tools::redirect($this->context->link->getModuleLink($this->name, 'checkout'));
+        if (JcoConfig::get('ACCOUNT_ADDRESSES') && $class === 'AddressController' && !Tools::getIsset('delete')) {
+            $q = [];
+            if ((int) Tools::getValue('id_address')) {
+                $q['id_address'] = (int) Tools::getValue('id_address');
+            }
+            if ($back !== '') {
+                $q['back'] = $back;
+            }
+            Tools::redirect($this->context->link->getModuleLink($this->name, 'direccion', $q, true));
+        }
     }
 
     /**

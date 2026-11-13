@@ -330,3 +330,15 @@ body.jco-simple #header, body.jco-simple #footer { display: block !important; ba
 .jco-totals__breakdown { border-top: 1px dashed var(--jco-line); margin-top: 6px; padding-top: 6px; }
 .jco-totals__row.is-base, .jco-totals__row.is-tax { font-size: 12.5px; color: var(--jco-mute); }
 .jco-info { background: #eff6ff; color: #1e3a8a; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 0 0 10px; }
+
+/* páginas de cuenta: crear cuenta y direcciones con el tipo de cliente */
+.jco-acc { max-width: 760px; margin: 0 auto 40px; }
+.jco-acc__card { padding: 24px; }
+.jco-acc__intro { font-size: 14px; color: var(--jco-ink); margin-bottom: 4px; }
+.jco-acc__type { margin-top: 12px; margin-bottom: 8px; }
+.jco-acc__h { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--jco-line); }
+.jco-acc .jco-hook { margin-top: 10px; }
+.jco-acc .jco-captcha { margin-top: 12px; }
+.jco-acc__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 18px; }
+.jco-acc__submit { width: auto; margin: 0; padding: 15px 34px; }
+@media (max-width: 575px) { .jco-acc__card { padding: 16px; } .jco-acc__submit { width: 100%; } }
