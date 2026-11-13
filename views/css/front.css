@@ -332,7 +332,9 @@ body.jco-simple #header, body.jco-simple #footer { display: block !important; ba
 .jco-info { background: #eff6ff; color: #1e3a8a; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 0 0 10px; }
 
 /* páginas de cuenta: crear cuenta y direcciones con el tipo de cliente */
-.jco-acc { max-width: 760px; margin: 0 auto 40px; }
+/* 7 de 12 columnas, centrado; en tablet y móvil, todo el ancho */
+#jco-account.jco-acc { width: 100%; max-width: 58.3333%; margin: 10px auto 40px; }
+@media (max-width: 991px) { #jco-account.jco-acc { max-width: 100%; } }
 .jco-acc__card { padding: 24px; }
 .jco-acc__intro { font-size: 14px; color: var(--jco-ink); margin-bottom: 4px; }
 .jco-acc__type { margin-top: 12px; margin-bottom: 8px; }

@@ -1,4 +1,4 @@
-JOSRA CHECKOUT 1.5.0 - COMPRA EN UN PASO
+JOSRA CHECKOUT 1.5.1 - COMPRA EN UN PASO
 =========================================
 
 PrestaShop 1.7.1 a 9.x. Sin overrides.

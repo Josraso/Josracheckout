@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 — 2026-11-13
+- Crear cuenta y direcciones de «Mi cuenta»: el formulario ocupa 7 de 12 columnas, centrado, en vez de todo el ancho. En tablet y móvil sigue a todo el ancho.
+
 ## 1.5.0 — 2026-11-13
 - Nuevo: **Crear cuenta con tipo y dirección** (Configurar > Direcciones). La página «Crear cuenta» pide primero Particular / Autónomo / Empresa y, a la vez, los datos de la cuenta y la dirección de facturación, con los mismos campos y comprobaciones que el checkout (NIF/CIF, razón social, validardni, vatchecker, recargo de equivalencia…). La dirección es obligatoria para todos.
 - Nuevo: **Direcciones de «Mi cuenta» con tipo**. Añadir y editar direcciones con el mismo selector; al editar, la dirección se abre con su tipo (empresa si tiene razón social, autónomo si tiene NIF-IVA). Borrar sigue siendo de PrestaShop.
