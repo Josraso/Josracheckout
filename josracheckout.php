@@ -18,6 +18,7 @@ require_once dirname(__FILE__) . '/classes/JosracheckoutUpdater.php';
 require_once dirname(__FILE__) . '/classes/JcoConfig.php';
 require_once dirname(__FILE__) . '/classes/JcoAdmin.php';
 require_once dirname(__FILE__) . '/classes/JosraCcfStatus.php';
+require_once dirname(__FILE__) . '/classes/JcoZip.php';
 
 class Josracheckout extends Module
 {
@@ -25,7 +26,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.5.1';
+        $this->version = '1.6.0';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -42,7 +43,9 @@ class Josracheckout extends Module
     {
         return parent::install()
             && JcoConfig::install()
+            && JcoZip::ensure()
             && $this->registerHook('actionDispatcher')
+            && $this->registerHook('actionValidateCustomerAddressForm')
             && $this->registerHook('moduleRoutes')
             && $this->registerHook('actionObjectOrderAddBefore')
             && $this->getUpdater()->registerHooks();
@@ -57,6 +60,8 @@ class Josracheckout extends Module
         Configuration::deleteByName('JOSRACHECKOUT_UPD_INFO');
         Configuration::deleteByName('JOSRACHECKOUT_UPD_SU');
         Configuration::deleteByName('JOSRACHECKOUT_UPD_LT');
+
+        JcoZip::uninstallTables();
 
         return JcoConfig::uninstall() && parent::uninstall();
     }
@@ -164,6 +169,40 @@ class Josracheckout extends Module
             (int) $order->id_cart, $del, $inv), 3, null, 'Cart', (int) $order->id_cart, true);
     }
 
+    /**
+     * Direcciones (checkout, «Mi cuenta» y el checkout de PrestaShop): la provincia tiene que ser la del código postal.
+     * Solo se comprueba si el código postal está en las reglas (España) o en el listado descargado y enlazado.
+     */
+    public function hookActionValidateCustomerAddressForm($params)
+    {
+        if (empty($params['form']) || !JcoConfig::get('ZIP_CHECK')) {
+            return true;
+        }
+        $form = $params['form'];
+        $fCountry = $form->getField('id_country');
+        $fState = $form->getField('id_state');
+        $fZip = $form->getField('postcode');
+        if (!$fCountry || !$fState || !$fZip) {
+            return true;
+        }
+        $idCountry = (int) $fCountry->getValue();
+        $zip = trim((string) $fZip->getValue());
+        $idState = (int) $fState->getValue();
+        if (!$idCountry || $zip === '' || !$idState || !Country::containsStates($idCountry)) {
+            return true;
+        }
+        $l = JcoZip::lookup($idCountry, $zip);
+        if (!$l['states'] || in_array($idState, $l['states'], true)) {
+            return true;
+        }
+        $names = array_map(function ($id) {
+            return State::getNameById($id);
+        }, $l['states']);
+        $fState->addError(sprintf($this->l('El código postal %1$s es de %2$s. Elige esa provincia o revisa el código postal.'), $zip, implode(' / ', $names)));
+
+        return false;
+    }
+
     /** ¿Es una dirección real de ese cliente? (existe, es suya y no es la provisional del checkout) */
     public static function addressOf($idAddress, $idCustomer)
     {
@@ -197,6 +236,11 @@ class Josracheckout extends Module
     {
         $updater = $this->getUpdater();
         $output = $updater->processRequest();
+        // por si se ha actualizado subiendo los archivos sin pasar por el upgrade
+        JcoZip::ensure();
+        if (!$this->isRegisteredInHook('actionValidateCustomerAddressForm')) {
+            $this->registerHook('actionValidateCustomerAddressForm');
+        }
 
         $admin = new JcoAdmin($this);
         $formularios = $admin->run();

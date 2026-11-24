@@ -69,6 +69,7 @@ abstract class JcoAccountPage extends JosracheckoutCheckoutModuleFrontController
         FrontController::setMedia();
         $this->registerStylesheet('jco-front', 'modules/josracheckout/views/css/front.css', ['media' => 'all', 'priority' => 160]);
         $this->registerJavascript('jco-account', 'modules/josracheckout/views/js/account.js', ['position' => 'bottom', 'priority' => 160]);
+        $this->zipMedia();
     }
 
     public function initContent()

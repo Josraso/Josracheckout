@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.0 — 2026-11-24
+- Nuevo: al escribir el código postal se rellenan la provincia y la población. Si al código postal le corresponden varias poblaciones, sale la lista para elegir. La población se puede escribir siempre a mano. Funciona en el checkout, en «Crear cuenta» y en las direcciones de «Mi cuenta» del módulo.
+- Nuevo: no deja guardar una dirección cuya provincia no es la de su código postal y dice cuál es («El código postal 07860 es de Baleares, Isla de Formentera…»). Vale también para el checkout y «Mi cuenta» de PrestaShop.
+- España va con reglas propias, sin descargar nada: la provincia sale del código postal, y en Baleares y Canarias, la isla.
+- Nueva pestaña «Códigos postales». Para cada país muestra los pedidos, cómo tiene las provincias, su zona y su listado. Desde ahí se puede:
+  - descargar el listado de códigos postales del país (GeoNames, gratuito);
+  - revisar con qué provincia de la tienda va cada región;
+  - crear las provincias que faltan con la zona que elijas;
+  - activarlas en el país;
+  - poner la provincia, por su código postal, a las direcciones antiguas que no la tienen.
+
 ## 1.5.1 — 2026-11-13
 - Crear cuenta y direcciones de «Mi cuenta»: el formulario ocupa 7 de 12 columnas, centrado, en vez de todo el ancho. En tablet y móvil sigue a todo el ancho.
 

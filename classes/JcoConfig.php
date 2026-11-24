@@ -52,6 +52,8 @@ class JcoConfig
             'NATIVE_PARAM' => 1,
             'ACCOUNT_REGISTER' => 0,
             'ACCOUNT_ADDRESSES' => 0,
+            'ZIP_FILL' => 1,
+            'ZIP_CHECK' => 1,
         ];
     }
 

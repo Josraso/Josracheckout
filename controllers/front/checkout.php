@@ -82,6 +82,22 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         parent::setMedia();
         $this->registerStylesheet('jco-front', 'modules/josracheckout/views/css/front.css', ['media' => 'all', 'priority' => 160]);
         $this->registerJavascript('jco-front', 'modules/josracheckout/views/js/front.js', ['position' => 'bottom', 'priority' => 160]);
+        $this->zipMedia();
+    }
+
+    /** Código postal → población y provincia (checkout y direcciones de «Mi cuenta») */
+    protected function zipMedia()
+    {
+        if (!JcoConfig::get('ZIP_FILL')) {
+            return;
+        }
+        $this->registerJavascript('jco-zip', 'modules/josracheckout/views/js/zip.js', ['position' => 'bottom', 'priority' => 170]);
+        Media::addJsDef(['jcoZip' => [
+            'url' => $this->context->link->getModuleLink('josracheckout', 'codigopostal', [], true),
+            'pick' => $this->module->l('Elige tu población:', 'checkout'),
+            'other' => $this->module->l('Otra: la escribo yo', 'checkout'),
+            'wrong' => $this->module->l('El código postal %1$s es de %2$s. Elige esa provincia o revisa el código postal.', 'checkout'),
+        ]]);
     }
 
     public function initContent()

@@ -31,6 +31,7 @@ class JcoAdmin
             'payments' => $this->l('Pago'),
             'gifts' => $this->l('Regalos'),
             'addresses' => $this->l('Direcciones'),
+            'zip' => $this->l('Códigos postales'),
             'antispam' => $this->l('Antispam'),
         ];
     }
@@ -99,6 +100,9 @@ class JcoAdmin
             case 'addresses':
                 $out .= $this->renderForm('addresses');
                 break;
+            case 'zip':
+                $out .= (int) Tools::getValue('zipc') ? $this->renderZipCountry((int) Tools::getValue('zipc')) : $this->renderZip();
+                break;
             case 'antispam':
                 $out .= $this->renderForm('antispam');
                 break;
@@ -115,6 +119,9 @@ class JcoAdmin
 
     protected function postProcess()
     {
+        if ($this->tab() === 'zip' && ($zipOut = $this->postZip()) !== null) {
+            return $zipOut;
+        }
         if (!Tools::isSubmit('submitJco')) {
             return '';
         }
@@ -235,6 +242,11 @@ class JcoAdmin
                 JcoConfig::set('INVOICE_DEFAULT', in_array($def, $types, true) ? $def : $types[0]);
                 break;
 
+            case 'zip':
+                JcoConfig::set('ZIP_FILL', (int) (bool) Tools::getValue('ZIP_FILL'));
+                JcoConfig::set('ZIP_CHECK', (int) (bool) Tools::getValue('ZIP_CHECK'));
+                break;
+
             case 'antispam':
                 JcoConfig::set('HONEYPOT', (int) (bool) Tools::getValue('HONEYPOT'));
                 JcoConfig::set('MIN_SECONDS', max(0, min(60, (int) Tools::getValue('MIN_SECONDS'))));
@@ -344,6 +356,15 @@ class JcoAdmin
                     $this->sw('ACCOUNT_ADDRESSES', $this->l('Direcciones de «Mi cuenta» con tipo'), $this->l('Añadir y editar direcciones desde «Mi cuenta» con el mismo selector Particular / Autónomo / Empresa y los mismos campos que el checkout. Borrar sigue siendo de PrestaShop.')),
                     ['type' => 'text', 'label' => $this->l('Campos de módulos para autónomos y empresas'), 'name' => 'COMPANY_EXTRA',
                         'desc' => $this->l('Nombres de campos que añaden otros módulos y que solo deben salir con la factura de autónomo o empresa, separados por comas (p. ej. equivalencesurcharge del recargo de equivalencia).')],
+                ],
+                'submit' => ['title' => $this->l('Guardar'), 'name' => 'submitJco'],
+            ];
+        } elseif ($which === 'zip') {
+            $form = [
+                'legend' => ['title' => $this->l('Código postal, población y provincia'), 'icon' => 'icon-map-marker'],
+                'input' => [
+                    $this->sw('ZIP_FILL', $this->l('Rellenar con el código postal'), $this->l('Al escribir el código postal se pone la provincia y, si el país tiene el listado descargado, la población (si hay varias, se ofrece la lista). Siempre se puede escribir a mano. En el checkout y en las direcciones de «Mi cuenta» del módulo.')),
+                    $this->sw('ZIP_CHECK', $this->l('Comprobar la provincia'), $this->l('No deja guardar una dirección cuya provincia no es la de su código postal, y dice cuál es. Solo en los países con provincias activadas y si el código postal está en las reglas (España) o en el listado. También en el checkout y en «Mi cuenta» de PrestaShop.')),
                 ],
                 'submit' => ['title' => $this->l('Guardar'), 'name' => 'submitJco'],
             ];
@@ -583,6 +604,229 @@ class JcoAdmin
         }
 
         return $out;
+    }
+
+/* ------------------------------------------------------------------ */
+    /*  Códigos postales                                                   */
+    /* ------------------------------------------------------------------ */
+
+    /** Acciones de la pestaña (null = ninguna, sigue con el guardado normal) */
+    protected function postZip()
+    {
+        $id = (int) Tools::getValue('zip_country');
+        $country = $id ? new Country($id, (int) $this->context->language->id) : null;
+        $name = $country && Validate::isLoadedObject($country) ? $country->name : '';
+        if (Tools::isSubmit('submitJcoZipDownload') && $name !== '') {
+            $r = JcoZip::download($id);
+            if ($r !== true) {
+                return $this->module->displayError($name . ': ' . $r);
+            }
+            $m = JcoZip::meta($id);
+
+            return $this->module->displayConfirmation(sprintf($this->l('%1$s: listado descargado con %2$s códigos postales.'), $name, number_format((int) $m['rows'], 0, ',', '.')));
+        }
+        if (Tools::isSubmit('submitJcoZipDelete') && $name !== '') {
+            JcoZip::deleteList($id);
+
+            return $this->module->displayConfirmation(sprintf($this->l('%s: listado borrado.'), $name));
+        }
+        if (Tools::isSubmit('submitJcoZipLinks') && $name !== '') {
+            $links = Tools::getValue('link');
+            $valid = array_map('intval', array_column(State::getStatesByIdCountry($id) ?: [], 'id_state'));
+            foreach (is_array($links) ? $links : [] as $rkey => $idState) {
+                $idState = (int) $idState;
+                JcoZip::setLink($id, (string) $rkey, in_array($idState, $valid, true) ? $idState : 0);
+            }
+
+            return $this->module->displayConfirmation(sprintf($this->l('%s: enlaces guardados.'), $name));
+        }
+        if (Tools::isSubmit('submitJcoZipAuto') && $name !== '') {
+            $n = JcoZip::autoLink($id);
+
+            return $this->module->displayConfirmation(sprintf($this->l('%1$s: %2$d regiones enlazadas solas.'), $name, $n));
+        }
+        if (Tools::isSubmit('submitJcoZipLevel') && $name !== '') {
+            JcoZip::setLevel($id, (int) Tools::getValue('zip_level'));
+            JcoZip::autoLink($id);
+
+            return $this->module->displayConfirmation(sprintf($this->l('%s: nivel de provincia cambiado.'), $name));
+        }
+        if (Tools::isSubmit('submitJcoZipCreate') && $name !== '') {
+            $zone = (int) Tools::getValue('zip_zone');
+            if (!$zone || !Validate::isLoadedObject(new Zone($zone))) {
+                return $this->module->displayError($this->l('Elige la zona de las provincias nuevas.'));
+            }
+            list($created, $errors) = JcoZip::createMissingStates($id, $zone);
+            $out = $created ? $this->module->displayConfirmation(sprintf($this->l('%1$s: %2$d provincias creadas y enlazadas.'), $name, $created)) : '';
+            if ($errors) {
+                $out .= $this->module->displayError(sprintf($this->l('No se pudieron crear: %s'), implode(', ', $errors)));
+            }
+
+            return $out !== '' ? $out : $this->module->displayConfirmation($this->l('No faltaba ninguna provincia.'));
+        }
+        if (Tools::isSubmit('submitJcoZipStates') && $name !== '') {
+            $on = (int) (bool) Tools::getValue('contains_states');
+            if ($on && !Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'state` WHERE `active` = 1 AND `id_country` = ' . $id)) {
+                return $this->module->displayError(sprintf($this->l('%s no tiene provincias activas: créalas antes de activarlas en el país.'), $name));
+            }
+            $country->contains_states = $on;
+            $country->update();
+            if ($on) {
+                $this->ensureStateInFormat($id);
+            }
+
+            return $this->module->displayConfirmation($on
+                ? sprintf($this->l('%s: provincias activadas. Desde ahora la provincia es obligatoria en sus direcciones.'), $name)
+                : sprintf($this->l('%s: provincias desactivadas.'), $name));
+        }
+        if (Tools::isSubmit('submitJcoZipFill') && $name !== '') {
+            $r = JcoZip::addressesWithoutState($id, true);
+
+            return $this->module->displayConfirmation(sprintf($this->l('%1$s: provincia puesta en %2$d direcciones de %3$d sin provincia.'), $name, $r['fixable'], $r['total']));
+        }
+
+        return null;
+    }
+
+    /** El formato de dirección del país tiene que llevar la provincia (si no, no se ve) */
+    protected function ensureStateInFormat($idCountry)
+    {
+        $format = (string) AddressFormat::getAddressCountryFormat((int) $idCountry);
+        if ($format === '' || strpos($format, 'State:name') !== false) {
+            return;
+        }
+        $lines = explode("\n", str_replace("\r", '', $format));
+        $pos = count($lines);
+        foreach ($lines as $i => $line) {
+            if (strpos($line, 'Country:name') !== false) {
+                $pos = $i + 1;
+            }
+        }
+        array_splice($lines, $pos, 0, ['State:name']);
+        $af = new AddressFormat((int) $idCountry);
+        if (Validate::isLoadedObject($af)) {
+            $af->format = implode("\n", $lines);
+            $af->update();
+        }
+    }
+
+    /** Países activos y los que tienen pedidos, con el estado de sus provincias y su listado */
+    protected function zipCountries()
+    {
+        $idLang = (int) $this->context->language->id;
+        $p = _DB_PREFIX_;
+        $orders = [];
+        foreach (Db::getInstance()->executeS('SELECT a.`id_country`, COUNT(*) AS n FROM `' . $p . 'orders` o
+            INNER JOIN `' . $p . 'address` a ON a.`id_address` = o.`id_address_delivery` GROUP BY a.`id_country`') ?: [] as $r) {
+            $orders[(int) $r['id_country']] = (int) $r['n'];
+        }
+        $rows = Db::getInstance()->executeS('SELECT c.`id_country`, c.`iso_code`, c.`active`, c.`contains_states`, c.`id_zone`, cl.`name`, z.`name` AS zone,
+                (SELECT COUNT(*) FROM `' . $p . 'state` s WHERE s.`id_country` = c.`id_country`) AS states,
+                (SELECT COUNT(*) FROM `' . $p . 'state` s WHERE s.`id_country` = c.`id_country` AND s.`active` = 1) AS states_on
+            FROM `' . $p . 'country` c
+            INNER JOIN `' . $p . 'country_lang` cl ON cl.`id_country` = c.`id_country` AND cl.`id_lang` = ' . $idLang . '
+            LEFT JOIN `' . $p . 'zone` z ON z.`id_zone` = c.`id_zone`') ?: [];
+        $links = [];
+        foreach (Db::getInstance()->executeS('SELECT `id_country`, `level`, COUNT(*) AS n, SUM(`id_state` > 0) AS linked FROM `' . $p . 'jco_zip_state` GROUP BY `id_country`, `level`') ?: [] as $r) {
+            $links[(int) $r['id_country'] . '-' . (int) $r['level']] = (int) $r['linked'];
+        }
+        $meta = JcoZip::meta();
+        $out = [];
+        foreach ($rows as $r) {
+            $id = (int) $r['id_country'];
+            $n = isset($orders[$id]) ? $orders[$id] : 0;
+            if (!$r['active'] && !$n) {
+                continue;
+            }
+            $m = isset($meta[$id]) ? $meta[$id] : [];
+            $level = JcoZip::level($id);
+            $out[] = [
+                'id' => $id, 'iso' => $r['iso_code'], 'name' => $r['name'], 'active' => (int) $r['active'], 'orders' => $n,
+                'contains_states' => (int) $r['contains_states'], 'states' => (int) $r['states'], 'states_on' => (int) $r['states_on'],
+                'zone' => (string) $r['zone'], 'rows' => isset($m['rows']) ? (int) $m['rows'] : 0,
+                'date' => !empty($m['date']) ? date('d/m/Y', strtotime($m['date'])) : '', 'missing' => !empty($m['missing']),
+                'rules' => $r['iso_code'] === 'ES', 'linked' => isset($links[$id . '-' . $level]) ? $links[$id . '-' . $level] : 0,
+                'url' => $this->url(['jcotab' => 'zip', 'zipc' => $id]),
+            ];
+        }
+        usort($out, function ($a, $b) {
+            return $b['orders'] - $a['orders'] ?: strcmp($a['name'], $b['name']);
+        });
+
+        return $out;
+    }
+
+    protected function renderZip()
+    {
+        return $this->renderForm('zip') . $this->fetch('zip.tpl', [
+            'jco_zip_mode' => 'list',
+            'jco_zip_countries' => $this->zipCountries(),
+        ]);
+    }
+
+    protected function renderZipCountry($id)
+    {
+        $idLang = (int) $this->context->language->id;
+        $country = new Country($id, $idLang);
+        if (!Validate::isLoadedObject($country)) {
+            return $this->renderZip();
+        }
+        JcoZip::ensure();
+        $regions = JcoZip::regions($id);
+        $states = State::getStatesByIdCountry($id) ?: [];
+        usort($states, function ($a, $b) {
+            return strcmp(JcoZip::plain($a['name']), JcoZip::plain($b['name']));
+        });
+        $linkedStates = [];
+        $unlinked = 0;
+        foreach ($regions as $r) {
+            if ($r['id_state']) {
+                $linkedStates[$r['id_state']] = true;
+            } else {
+                ++$unlinked;
+            }
+        }
+        $orphans = [];
+        foreach ($states as $s) {
+            if (!isset($linkedStates[(int) $s['id_state']])) {
+                $orphans[] = $s['name'];
+            }
+        }
+        $zones = Zone::getZones(false);
+        $m = JcoZip::meta($id);
+        $level = JcoZip::level($id);
+        $levelInfo = [];
+        if ($level) {
+            foreach ([1, 2] as $l) {
+                $levelInfo[$l] = (int) Db::getInstance()->getValue('SELECT COUNT(DISTINCT IF(`r' . $l . '_code` <> \'\', `r' . $l . '_code`, `r' . $l . '_name`)) FROM `' . _DB_PREFIX_ . 'jco_zip` WHERE `id_country` = ' . (int) $id . ' AND (`r' . $l . '_code` <> \'\' OR `r' . $l . '_name` <> \'\')');
+            }
+        }
+        $zoneName = '';
+        foreach ($zones as $z) {
+            if ((int) $z['id_zone'] === (int) $country->id_zone) {
+                $zoneName = $z['name'];
+            }
+        }
+
+        return $this->fetch('zip.tpl', [
+            'jco_zip_mode' => 'country',
+            'jco_zip_back' => $this->url(['jcotab' => 'zip']),
+            'jco_zip_c' => [
+                'id' => $id, 'iso' => $country->iso_code, 'name' => $country->name, 'contains_states' => (int) $country->contains_states,
+                'id_zone' => (int) $country->id_zone, 'zone' => $zoneName, 'rows' => isset($m['rows']) ? (int) $m['rows'] : 0,
+                'date' => !empty($m['date']) ? date('d/m/Y H:i', strtotime($m['date'])) : '', 'missing' => !empty($m['missing']),
+                'rules' => $country->iso_code === 'ES', 'level' => $level, 'levels' => $levelInfo,
+            ],
+            'jco_zip_regions' => $regions,
+            'jco_zip_states' => $states,
+            'jco_zip_unlinked' => $unlinked,
+            'jco_zip_orphans' => implode(', ', $orphans),
+            'jco_zip_n_states' => count($states),
+            'jco_zip_n_regions' => count($regions),
+            'jco_zip_zones' => $zones,
+            'jco_zip_addr' => JcoZip::addressesWithoutState($id),
+            'jco_zip_action' => $this->url(['jcotab' => 'zip', 'zipc' => $id]),
+        ]);
     }
 
     protected function renderGifts()
