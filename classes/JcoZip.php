@@ -531,8 +531,13 @@ class JcoZip
             $name = trim(preg_replace('/[<>={}]+/', ' ', $r['name']));
             $name = Tools::substr($name !== '' ? $name : $r['rkey'], 0, 80);
             $code = preg_replace('/[^A-Z0-9]/', '', Tools::strtoupper($r['code']));
-            $isoCode = $code !== '' && Tools::strlen($code) <= 4 ? $iso . '-' . $code : '';
-            if ($isoCode === '' || isset($used[$isoCode])) {
+            // código como los de PrestaShop (AG, CA, 75...): es lo que reciben los transportistas (MBE lo manda en cada
+            // presupuesto); con el país delante solo si ya lo usa otra provincia
+            $isoCode = '';
+            if ($code !== '' && Tools::strlen($code) <= 4) {
+                $isoCode = !isset($used[$code]) ? $code : (!isset($used[$iso . '-' . $code]) ? $iso . '-' . $code : '');
+            }
+            if ($isoCode === '') {
                 $base = Tools::substr(preg_replace('/[^A-Z]/', '', Tools::strtoupper(self::plain($name))), 0, 3) ?: 'X';
                 for ($i = 0; $i < 1000; ++$i) {
                     $try = $iso . '-' . ($i ? Tools::substr($base, 0, 4 - Tools::strlen((string) $i)) . $i : $base);

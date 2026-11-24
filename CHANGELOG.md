@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1 — 2026-11-24
+- Las provincias que se crean desde «Códigos postales» llevan el código como las de PrestaShop (AG, 75, 2A…), sin el país delante. Ese código es el que MBE manda en cada presupuesto de envío.
+
 ## 1.6.0 — 2026-11-24
 - Nuevo: al escribir el código postal se rellenan la provincia y la población. Si al código postal le corresponden varias poblaciones, sale la lista para elegir. La población se puede escribir siempre a mano. Funciona en el checkout, en «Crear cuenta» y en las direcciones de «Mi cuenta» del módulo.
 - Nuevo: no deja guardar una dirección cuya provincia no es la de su código postal y dice cuál es («El código postal 07860 es de Baleares, Isla de Formentera…»). Vale también para el checkout y «Mi cuenta» de PrestaShop.
