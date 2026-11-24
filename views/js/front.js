@@ -1045,6 +1045,12 @@
     return extra;
   }
 
+  /* ---------------- regalos a elegir (josra_giftproduct): al elegir o cambiar, se repinta ---------------- */
+  // el regalo pesa y está en el carrito: puede cambiar el transporte y el resumen
+  document.addEventListener('josragift:changed', function () {
+    post('render', { jco_blocks: 'delivery,payment,summary' }, ['delivery', 'payment', 'summary']);
+  });
+
   /* ---------------- eventos ---------------- */
   root.addEventListener('change', function (e) {
     var t = e.target;
@@ -1268,11 +1274,6 @@
       e.preventDefault();
       var c2 = qs('[data-jco-voucher-code]');
       if (c2) { c2.value = t.getAttribute('data-jco-voucher-code-fill'); }
-      return;
-    }
-    if (t.hasAttribute('data-jco-gift')) {
-      e.preventDefault();
-      post('gift', { id_rule: t.getAttribute('data-jco-gift'), on: t.classList.contains('is-on') ? 0 : 1 }, ['summary']);
       return;
     }
     if (t.hasAttribute('data-jco-toggle-login')) {

@@ -1586,19 +1586,15 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
     protected function summaryVars()
     {
         $cart = $this->context->cart;
-        $this->syncGifts();
+        // regalos a elegir (josra_giftproduct): antes de presentar el carrito, por si quita alguno que ya no vale
+        $giftBlock = $this->giftproductBlock($cart);
         $presented = $this->cart_presenter->present($cart, true);
 
-        // cupones aplicados, sacados del carrito (no solo de lo que pinta el tema), para poder quitarlos siempre;
-        // los regalos a elegir tienen su propio bloque
+        // cupones aplicados, sacados del carrito (no solo de lo que pinta el tema), para poder quitarlos siempre
         $presentedAdded = isset($presented['vouchers']['added']) ? (array) $presented['vouchers']['added'] : [];
-        $gifts = $this->giftRuleIds();
         $applied = [];
         foreach ((array) $cart->getCartRules(CartRule::FILTER_ACTION_ALL, false) as $r) {
             $id = (int) $r['id_cart_rule'];
-            if (in_array($id, $gifts, true)) {
-                continue;
-            }
             $applied[] = [
                 'id' => $id,
                 'name' => isset($r['name']) ? $r['name'] : (isset($r['obj']->name) ? $r['obj']->name : ''),
@@ -1610,7 +1606,7 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         return [
             'cart' => $presented,
             'applied' => $applied,
-            'gifts' => $this->giftVars(),
+            'giftproduct' => $giftBlock,
             'tax_mode' => (string) JcoConfig::get('TAX_DISPLAY'),
             'tax_free' => $this->cartTaxFree($cart),
             'taxes' => JcoConfig::get('TAX_DISPLAY') === 'full' ? $this->taxBreakdown() : [],
@@ -1619,10 +1615,6 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             'errors' => isset($this->fieldErrors['summary']) ? $this->fieldErrors['summary'] : [],
         ];
     }
-
-    /* ------------------------------------------------------------------ */
-    /*  Regalos (reglas de carrito con producto de regalo)                 */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Desglose de impuestos del carrito: base imponible y cada impuesto (IVA 21 %, IVA 10 %, recargo de equivalencia...).
@@ -1789,102 +1781,25 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         }
     }
 
-    /** Quita los regalos elegidos que el carrito ya no cumple (p. ej. ha bajado del importe del tramo) */
-    protected function syncGifts()
+    /* ------------------------------------------------------------------ */
+    /*  Regalos a elegir: los pinta josra_giftproduct (si está instalado)  */
+    /* ------------------------------------------------------------------ */
+
+    protected function giftproductBlock(Cart $cart)
     {
-        $ids = $this->giftRuleIds();
-        if (!$ids) {
-            return;
+        if (!Module::isEnabled('josra_giftproduct')) {
+            return '';
         }
-        $cart = $this->context->cart;
-        $inCart = array_map('intval', array_column((array) $cart->getCartRules(CartRule::FILTER_ACTION_ALL, false), 'id_cart_rule'));
-        $changed = false;
-        foreach ($ids as $id) {
-            if (!in_array($id, $inCart, true)) {
-                continue;
-            }
-            $rule = new CartRule($id, (int) $this->context->language->id);
-            if (!Validate::isLoadedObject($rule) || $rule->checkValidity($this->context, true, false, true) !== true) {
-                $cart->removeCartRule($id);
-                $changed = true;
-            }
+        $m = Module::getInstanceByName('josra_giftproduct');
+        if (!$m || !method_exists($m, 'renderChoiceBlock')) {
+            return '';
         }
-        if ($changed) {
-            $this->flushCaches();
-        }
-    }
-
-    /** Lo que le falta al carrito para el importe mínimo de una regla (0 si ya llega o no tiene mínimo) */
-    protected function ruleGap(CartRule $rule)
-    {
-        if ((float) $rule->minimum_amount <= 0) {
-            return 0.0;
-        }
-        $cart = $this->context->cart;
-        $min = (float) $rule->minimum_amount;
-        if ((int) $rule->minimum_amount_currency && (int) $rule->minimum_amount_currency !== (int) $this->context->currency->id) {
-            $min = (float) Tools::convertPriceFull($min, new Currency((int) $rule->minimum_amount_currency), $this->context->currency);
-        }
-        $type = defined('Cart::ONLY_PRODUCTS_WITHOUT_GIFTS') ? Cart::ONLY_PRODUCTS_WITHOUT_GIFTS : Cart::ONLY_PRODUCTS;
-        $total = (float) $cart->getOrderTotal((bool) $rule->minimum_amount_tax, $type);
-        if ($rule->minimum_amount_shipping) {
-            $total += (float) $cart->getOrderTotal((bool) $rule->minimum_amount_tax, Cart::ONLY_SHIPPING);
+        // pone el carrito al día (regalos que ya no valen) antes de pintar
+        if (method_exists($m, 'getManager')) {
+            $m->getManager()->sync($cart);
         }
 
-        return max(0.0, $min - $total);
-    }
-
-    protected function giftRuleIds()
-    {
-        return array_map('intval', JcoConfig::getJson('GIFT_RULES'));
-    }
-
-    protected function giftVars()
-    {
-        $ids = $this->giftRuleIds();
-        if (!$ids) {
-            return [];
-        }
-        $cart = $this->context->cart;
-        $idLang = (int) $this->context->language->id;
-        $inCart = array_map('intval', array_column((array) $cart->getCartRules(CartRule::FILTER_ACTION_ALL, false), 'id_cart_rule'));
-        $out = [];
-        $nextGap = 0.0;
-        foreach ($ids as $id) {
-            $rule = new CartRule($id, $idLang);
-            if (!Validate::isLoadedObject($rule) || !$rule->active || !(int) $rule->gift_product) {
-                continue;
-            }
-            $selected = in_array($id, $inCart, true);
-            // solo los del tramo: con el importe mínimo de la regla (PrestaShop solo lo mira con el último parámetro)
-            if (!$selected && $rule->checkValidity($this->context, true, false, true) !== true) {
-                // ¿solo le falta importe? => «si gastas X más...»
-                if ($rule->checkValidity($this->context, true, false, false) === true && ($gap = $this->ruleGap($rule)) > 0) {
-                    $nextGap = $nextGap > 0 ? min($nextGap, $gap) : $gap;
-                }
-                continue;
-            }
-            $idProduct = (int) $rule->gift_product;
-            $idAttr = (int) $rule->gift_product_attribute;
-            $cover = Product::getCover($idProduct);
-            $p = new Product($idProduct, false, $idLang);
-            $out[] = [
-                'id' => $id,
-                'name' => Product::getProductName($idProduct, $idAttr ?: null, $idLang),
-                'rule' => $rule->name,
-                'image' => $cover ? $this->context->link->getImageLink($p->link_rewrite, (int) $cover['id_image'], ImageType::getFormattedName('small')) : '',
-                'selected' => $selected,
-            ];
-        }
-
-        $hint = '';
-        if ($nextGap > 0) {
-            $hint = $out
-                ? sprintf($this->module->l('Si añades %s más, podrás elegir entre más regalos.', 'checkout'), $this->price($nextGap))
-                : sprintf($this->module->l('Si añades %s más a tu pedido, podrás elegir un regalo.', 'checkout'), $this->price($nextGap));
-        }
-
-        return ['items' => $out, 'multi' => (bool) JcoConfig::get('GIFT_MULTI'), 'hint' => $hint];
+        return (string) $m->renderChoiceBlock($cart, 'checkout');
     }
 
     /* ------------------------------------------------------------------ */
@@ -2022,10 +1937,6 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 $this->voucher();
                 $this->respond(['ok' => true, 'blocks' => $this->blocks($all, $posted)]);
                 // no break
-            case 'gift':
-                $this->chooseGift((int) Tools::getValue('id_rule'), (bool) Tools::getValue('on'));
-                $this->respond(['ok' => true, 'blocks' => $this->blocks(['summary', 'payment'], $posted)]);
-                // no break
             case 'check':
                 $this->checkFields($posted);
                 // no break
@@ -2082,7 +1993,7 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         }
         $id = (int) CartRule::getIdByCode($code);
         $rule = $id ? new CartRule($id, (int) $this->context->language->id) : null;
-        if (!$rule || !Validate::isLoadedObject($rule) || in_array($id, $this->giftRuleIds(), true)) {
+        if (!$rule || !Validate::isLoadedObject($rule)) {
             $this->fieldErrors['summary'][] = $this->module->l('Este código no existe.', 'checkout');
 
             return;
@@ -2095,42 +2006,6 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         }
         $cart->addCartRule($id);
         CartRule::autoAddToCart($this->context);
-        $this->flushCaches();
-    }
-
-    protected function chooseGift($id, $on)
-    {
-        $ids = $this->giftRuleIds();
-        if (!in_array($id, $ids, true)) {
-            return;
-        }
-        $cart = $this->context->cart;
-        $inCart = array_map('intval', array_column((array) $cart->getCartRules(CartRule::FILTER_ACTION_ALL, false), 'id_cart_rule'));
-        if (!$on) {
-            $cart->removeCartRule($id);
-            $this->flushCaches();
-
-            return;
-        }
-        if (!JcoConfig::get('GIFT_MULTI')) {
-            foreach ($ids as $other) {
-                if ($other !== $id && in_array($other, $inCart, true)) {
-                    $cart->removeCartRule($other);
-                }
-            }
-            $this->flushCaches();
-        }
-        if (in_array($id, $inCart, true)) {
-            return;
-        }
-        $rule = new CartRule($id, (int) $this->context->language->id);
-        $error = $rule->checkValidity($this->context, false, true);
-        if ($error) {
-            $this->fieldErrors['summary'][] = (string) $error;
-
-            return;
-        }
-        $cart->addCartRule($id);
         $this->flushCaches();
     }
 

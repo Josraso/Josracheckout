@@ -33,7 +33,6 @@ class JcoConfig
             'HONEYPOT' => 1,
             'MIN_SECONDS' => 3,
             'GIFT_RULES' => '[]',
-            'GIFT_MULTI' => 0,
             'CARRIER_ORDER' => '[]',
             'PAYMENT_ORDER' => '[]',
             'FIELDS' => '',

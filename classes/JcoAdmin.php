@@ -29,7 +29,6 @@ class JcoAdmin
             'fields' => $this->l('Campos'),
             'carriers' => $this->l('Transporte'),
             'payments' => $this->l('Pago'),
-            'gifts' => $this->l('Regalos'),
             'addresses' => $this->l('Direcciones'),
             'zip' => $this->l('Códigos postales'),
             'antispam' => $this->l('Antispam'),
@@ -66,7 +65,7 @@ class JcoAdmin
 
     public function run()
     {
-        $out = $this->postProcess();
+        $out = $this->postProcess() . $this->oldGiftRulesNotice();
         $tab = $this->tab();
 
         $this->context->controller->addJqueryUI('ui.sortable');
@@ -93,9 +92,6 @@ class JcoAdmin
                 break;
             case 'payments':
                 $out .= $this->renderPayments();
-                break;
-            case 'gifts':
-                $out .= $this->renderGifts();
                 break;
             case 'addresses':
                 $out .= $this->renderForm('addresses');
@@ -210,12 +206,6 @@ class JcoAdmin
                 JcoConfig::set('PAYMENT_DEFAULT', preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) Tools::getValue('PAYMENT_DEFAULT')));
                 JcoConfig::set('CCF_AUTOHIDE', (int) (bool) Tools::getValue('CCF_AUTOHIDE'));
                 $errors = array_merge($errors, $this->savePaymentLogos());
-                break;
-
-            case 'gifts':
-                $ids = Tools::getValue('gift_rules');
-                JcoConfig::setJson('GIFT_RULES', array_values(array_filter(array_map('intval', is_array($ids) ? $ids : []))));
-                JcoConfig::set('GIFT_MULTI', (int) (bool) Tools::getValue('GIFT_MULTI'));
                 break;
 
             case 'addresses':
@@ -829,27 +819,42 @@ class JcoAdmin
         ]);
     }
 
-    protected function renderGifts()
+    /**
+     * Hasta la 1.6 el checkout daba a elegir regalos con reglas de carrito. Desde la 1.7 los regalos a elegir son de
+     * josra_giftproduct: se avisa de las reglas que usaba el checkout y siguen activas, para desactivarlas a mano
+     * (si no tienen código, PrestaShop las aplicaría solas a todos los carritos).
+     */
+    protected function oldGiftRulesNotice()
     {
+        $ids = array_map('intval', JcoConfig::getJson('GIFT_RULES'));
+        if (Tools::isSubmit('submitJcoOldGiftsDone')) {
+            JcoConfig::setJson('GIFT_RULES', []);
+
+            return '';
+        }
+        if (!$ids) {
+            return '';
+        }
         $idLang = (int) $this->context->language->id;
-        $rows = Db::getInstance()->executeS('SELECT cr.`id_cart_rule`, cr.`code`, cr.`active`, cr.`date_to`, cr.`minimum_amount`, cr.`gift_product`, cr.`gift_product_attribute`, crl.`name`
-            FROM `' . _DB_PREFIX_ . 'cart_rule` cr
+        $rows = Db::getInstance()->executeS('SELECT cr.`id_cart_rule`, cr.`code`, crl.`name` FROM `' . _DB_PREFIX_ . 'cart_rule` cr
             LEFT JOIN `' . _DB_PREFIX_ . 'cart_rule_lang` crl ON (crl.`id_cart_rule` = cr.`id_cart_rule` AND crl.`id_lang` = ' . $idLang . ')
-            WHERE cr.`gift_product` > 0 ORDER BY cr.`active` DESC, cr.`minimum_amount` ASC, cr.`id_cart_rule` DESC');
-        $selected = JcoConfig::getJson('GIFT_RULES');
-        $rules = [];
-        foreach ((array) $rows as $r) {
-            $r['product'] = Product::getProductName((int) $r['gift_product'], (int) $r['gift_product_attribute'] ?: null, $idLang);
-            $r['selected'] = in_array((int) $r['id_cart_rule'], $selected, true);
-            $r['expired'] = $r['date_to'] && strtotime($r['date_to']) < time();
-            $r['edit'] = $this->context->link->getAdminLink('AdminCartRules', true, [], ['id_cart_rule' => (int) $r['id_cart_rule'], 'updatecart_rule' => 1]);
-            $rules[] = $r;
+            WHERE cr.`active` = 1 AND cr.`id_cart_rule` IN (' . implode(',', $ids) . ')') ?: [];
+        if (!$rows) {
+            JcoConfig::setJson('GIFT_RULES', []);
+
+            return '';
+        }
+        $items = '';
+        foreach ($rows as $r) {
+            $url = $this->context->link->getAdminLink('AdminCartRules', true, [], ['id_cart_rule' => (int) $r['id_cart_rule'], 'updatecart_rule' => 1]);
+            $items .= '<li><a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . htmlspecialchars((string) $r['name'], ENT_QUOTES, 'UTF-8') . '</a> (#' . (int) $r['id_cart_rule'] . ') — '
+                . ((string) $r['code'] === '' ? '<strong>' . $this->l('sin código: PrestaShop la aplicará sola a todos los carritos') . '</strong>'
+                    : sprintf($this->l('con código %s'), htmlspecialchars((string) $r['code'], ENT_QUOTES, 'UTF-8'))) . '</li>';
         }
 
-        return $this->fetch('gifts.tpl', [
-            'jco_rules' => $rules,
-            'jco_multi' => (int) JcoConfig::get('GIFT_MULTI'),
-            'jco_new_rule' => $this->context->link->getAdminLink('AdminCartRules', true, [], ['addcart_rule' => 1]),
-        ]);
+        return '<div class="alert alert-warning"><p><strong>' . $this->l('Regalos: el checkout ya no usa reglas de carrito.') . '</strong> '
+            . $this->l('Los regalos a elegir por tramos se configuran ahora en el módulo «Producto de regalo automático» (josra_giftproduct) y el checkout los muestra en el resumen. Estas reglas de carrito las usaba el checkout y siguen activas: desactívalas en Catálogo > Descuentos si ya no las quieres.')
+            . '</p><ul>' . $items . '</ul><form method="post" action="' . htmlspecialchars($this->url(['jcotab' => $this->tab()]), ENT_QUOTES, 'UTF-8') . '">'
+            . '<button type="submit" name="submitJcoOldGiftsDone" class="btn btn-default">' . $this->l('Ya las he revisado: no avisar más') . '</button></form></div>';
     }
 }

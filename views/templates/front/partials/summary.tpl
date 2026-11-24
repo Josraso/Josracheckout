@@ -40,24 +40,7 @@
   {/foreach}
 </div>
 
-{if $s.gifts && !$s.gifts.items && $s.gifts.hint}
-  <p class="jco-gifts__hint">{$s.gifts.hint}</p>
-{/if}
-{if $s.gifts && $s.gifts.items}
-  <div class="jco-gifts">
-    <p class="jco-gifts__h">{if $s.gifts.multi}{l s='Elige tus regalos' mod='josracheckout'}{else}{l s='Elige tu regalo' mod='josracheckout'}{/if} <span class="jco-tag">{l s='Gratis' mod='josracheckout'}</span></p>
-    <div class="jco-gifts__grid">
-      {foreach from=$s.gifts.items item=g}
-        <button type="button" class="jco-gift{if $g.selected} is-on{/if}" data-jco-gift="{$g.id|intval}" aria-pressed="{if $g.selected}true{else}false{/if}">
-          {if $g.image}<img src="{$g.image}" alt="" loading="lazy">{/if}
-          <span>{$g.name}</span>
-          {if $g.selected}<small>{l s='Elegido' mod='josracheckout'}</small>{/if}
-        </button>
-      {/foreach}
-    </div>
-    {if $s.gifts.hint}<p class="jco-gifts__hint">{$s.gifts.hint}</p>{/if}
-  </div>
-{/if}
+{if $s.giftproduct}{$s.giftproduct nofilter}{/if}
 
 {if $s.vouchers_allowed}
   <div class="jco-voucher">

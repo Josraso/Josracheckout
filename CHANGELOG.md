@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 — 2026-11-24
+- Regalos: el checkout ya no da a elegir regalos con reglas de carrito. Los regalos a elegir por tramos se configuran en «Producto de regalo automático» (josra_giftproduct 2.1.0) y el checkout los muestra en el resumen: se eligen ahí, con su combinación, y el transporte y los totales se recalculan solos.
+- Fuera la pestaña «Regalos». Si quedaban reglas de carrito de regalo activas que usaba el checkout, la configuración las lista para que las desactives (las que no tienen código PrestaShop las aplicaría solas a todos los carritos).
+- Deshecho el cambio de la 1.6.1: las provincias que se crean desde «Códigos postales» vuelven a llevar el código con el país delante, como en la 1.6.0 (FR-75, IT-AG…).
+
 ## 1.6.1 — 2026-11-24
 - Las provincias que se crean desde «Códigos postales» llevan el código como las de PrestaShop (AG, 75, 2A…), sin el país delante. Ese código es el que MBE manda en cada presupuesto de envío.
 
