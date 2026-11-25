@@ -862,6 +862,58 @@
     // la de facturación también cambia impuestos (NIF-IVA, recargo...) y pagos
     else if (which === 'invoice') { post('invoice', { jco_keep_addr: 1 }, ['delivery', 'payment', 'summary']); }
   }
+  /**
+   * «Guardar dirección» (cliente con direcciones guardadas que edita una o añade otra): se guarda ya en su cuenta,
+   * pasa a ser la elegida y se repintan direcciones, transporte, pagos y resumen. Si no se pulsa, se guarda al pagar.
+   */
+  function forgetSection(which) {
+    if (!cfg.remember) { return; }
+    var data = remembered();
+    Object.keys(data).forEach(function (k) { if (k.indexOf(which + '[') === 0) { delete data[k]; } });
+    try { window.localStorage.setItem(storeKey, JSON.stringify(data)); } catch (e) { /* modo privado */ }
+  }
+  function saveAddr(which, btn, tries) {
+    if (btn && btn.disabled && !tries) { return; }
+    if (busy) {
+      // todavía se está buscando el código postal o recalculando el transporte: se guarda en cuanto termine
+      if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+      if ((tries || 0) < 40) { setTimeout(function () { saveAddr(which, btn, (tries || 0) + 1); }, 250); }
+      else if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+      return;
+    }
+    var form = qs('[data-jco-addr="' + which + '"]');
+    if (form) {
+      qsa('.jco-field.has-error', form).forEach(function (f) { f.classList.remove('has-error'); var er = qs('[data-jco-err]', f); if (er) { er.textContent = ''; } });
+    }
+    if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+    post('saveaddr', { jco_which: which }, ['addresses']).then(function (resp) {
+      if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+      if (!resp || !resp.ok || !resp.saved) {
+        if (resp && !resp.reload) { reportErrors(resp.fieldErrors || {}, resp.errors || [], resp.labels || {}); }
+        return;
+      }
+      clearErrors();
+      forgetSection(which);
+      // el formulario queda limpio por si luego se pulsa «Nueva dirección»
+      if (form) { qsa('input[type="text"], input[type="tel"], textarea', form).forEach(function (el) { el.value = ''; }); }
+      var ex = { jco_blocks: 'addresses,delivery,payment,summary' };
+      ex['jco[' + which + '_mode]'] = String(resp.saved);
+      ex['jco[' + which + '_edit]'] = '';
+      post('render', ex, ['addresses', 'delivery', 'payment', 'summary']).then(function () {
+        var p = pickerOf(which);
+        var card = p && qs('[data-jco-picked]', p);
+        if (!card) { return; }
+        var ok = document.createElement('p');
+        ok.className = 'jco-saved-ok';
+        ok.setAttribute('role', 'status');
+        ok.textContent = '\u2713 ' + (txt.addrSaved || '');
+        card.appendChild(ok);
+        p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function () { if (ok.parentNode) { ok.parentNode.removeChild(ok); } }, 5000);
+      });
+    });
+  }
+
   function openPicker(which) {
     var p = pickerOf(which);
     if (!p) { return; }
@@ -1240,6 +1292,7 @@
         return;
       }
     }
+    if (t.hasAttribute('data-jco-addr-save')) { e.preventDefault(); saveAddr(t.getAttribute('data-jco-addr-save'), t); return; }
     if (t.hasAttribute('data-jco-edit-cancel')) {
       e.preventDefault();
       var wc = t.getAttribute('data-jco-edit-cancel');

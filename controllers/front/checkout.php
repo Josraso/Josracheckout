@@ -173,6 +173,7 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 'continueWith' => $this->module->l('Continuar con %s', 'checkout'),
                 'captcha' => $this->module->l('Completa la verificación antispam.', 'checkout'),
                 'noAddress' => $this->module->l('No hay ninguna otra dirección con eso.', 'checkout'),
+                'addrSaved' => $this->module->l('Dirección guardada en tu cuenta.', 'checkout'),
                 'newTab' => $this->module->l('Abrir en otra pestaña', 'checkout'),
                 'missing' => $this->module->l('Faltan por rellenar: %s', 'checkout'),
                 'secDelivery' => $this->module->l('dirección de entrega', 'checkout'),
@@ -1937,6 +1938,9 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 $this->voucher();
                 $this->respond(['ok' => true, 'blocks' => $this->blocks($all, $posted)]);
                 // no break
+            case 'saveaddr':
+                $this->saveAddressNow($posted);
+                // no break
             case 'check':
                 $this->checkFields($posted);
                 // no break
@@ -2191,6 +2195,71 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 $this->errorLabels[$prefix . '.' . $field] = $label !== '' ? $label : $field;
             }
         }
+    }
+
+    /**
+     * «Guardar dirección»: un cliente con direcciones guardadas que edita una o añade otra la guarda ya en su cuenta,
+     * sin esperar a pagar. Se valida y se guarda igual que al pagar (formulario de PrestaShop: si la dirección ya tiene
+     * pedidos, PrestaShop guarda una copia y los pedidos antiguos no cambian) y pasa a ser la elegida en el carrito.
+     */
+    protected function saveAddressNow(array $posted)
+    {
+        $which = (string) Tools::getValue('jco_which') === 'invoice' ? 'invoice' : 'delivery';
+        if (!$this->isKnown() || !$this->savedAddresses()) {
+            $this->respond(['ok' => false, 'errors' => [$this->module->l('Para guardar la dirección ahora tienes que haber iniciado sesión. Si no, se guarda al pagar.', 'checkout')]]);
+        }
+        $jco = $posted['jco'];
+        $roles = $this->roles($jco);
+        $invoiceOther = $roles['other'];
+        if ($which === 'invoice' && !$invoiceOther) {
+            $this->respond(['ok' => false, 'errors' => [$this->module->l('No hay una dirección de facturación aparte que guardar.', 'checkout')]]);
+        }
+        $names = $this->customerNames($posted);
+        $values = $this->addressValues(isset($posted[$which]) ? (array) $posted[$which] : [], $which, $roles, $names);
+        if ($which === 'delivery' && $invoiceOther && (!isset($values['dni']) || trim((string) $values['dni']) === '')) {
+            // como al pagar: la de solo entrega lleva el DNI/NIF de la facturación
+            $invoiceMode = isset($jco['invoice_mode']) ? (string) $jco['invoice_mode'] : 'new';
+            if ($invoiceMode !== 'new' && Customer::customerHasAddress((int) $this->context->customer->id, (int) $invoiceMode)) {
+                $values['dni'] = (string) (new Address((int) $invoiceMode))->dni;
+            } elseif (!empty($posted['invoice']['dni'])) {
+                $values['dni'] = (string) $posted['invoice']['dni'];
+            }
+        }
+        $edit = $this->editId($which, $jco);
+        $fieldErrors = [];
+        $general = [];
+        list($form) = $this->buildAddressForm(array_merge($values, ['token' => Tools::getToken(true, $this->context)]), $roles[$which], $this->hideNames($which, $roles), $this->aliasDefault($which, $roles));
+        $ok = $this->withRequest(['saveAddress' => $which, 'id_address' => $edit ?: null, 'use_same_address' => $which === 'delivery' && !$invoiceOther ? '1' : null], function () use ($form) {
+            return $form->submit();
+        });
+        if (!$ok || !$form->getAddress() || !$form->getAddress()->id) {
+            $this->collectErrors($form, $which, $fieldErrors, $general);
+            $this->failLog('guardar dirección (' . $which . ')', $fieldErrors, $general);
+            $this->respond(['ok' => false, 'fieldErrors' => $fieldErrors,
+                'errors' => $general ?: ($fieldErrors ? [] : [$this->module->l('No se ha podido guardar la dirección.', 'checkout')])]);
+        }
+        $id = (int) $form->getAddress()->id;
+
+        // pasa a ser la elegida (y el carrito la usa ya: transporte, impuestos y pagos)
+        $jco[$which . '_mode'] = (string) $id;
+        $jco[$which . '_edit'] = '';
+        $this->savedCache = null;
+        $this->saveState($jco);
+        if ($which === 'delivery') {
+            $tmp = $this->isTmpAddress($this->context->cart->id_address_delivery) ? (int) $this->context->cart->id_address_delivery : 0;
+            $this->useDeliveryAddress($id, !$invoiceOther);
+            if ($tmp) {
+                Db::getInstance()->update('address', ['deleted' => 1], '`id_address` = ' . (int) $tmp . ' AND `id_customer` = 0');
+                $this->context->cookie->jco_tmp = 0;
+                $this->context->cookie->write();
+            }
+        }
+        $this->syncInvoiceAddress($jco);
+        $this->flushCaches();
+        $this->fixDeliveryOption();
+
+        // los bloques se piden en otra petición (ver «render»), con la dirección ya elegida
+        $this->respond(['ok' => true, 'saved' => $id, 'which' => $which]);
     }
 
     protected function submit(array $posted)

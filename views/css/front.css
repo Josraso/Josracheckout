@@ -338,3 +338,14 @@ body.jco-simple #header, body.jco-simple #footer { display: block !important; ba
 /* regalos a elegir de josra_giftproduct dentro del resumen */
 .jco-summary .jgc, [data-jco-block="summary"] .jgc { margin: 14px 0 4px; padding: 12px; border: 1.5px dashed var(--jco-accent); border-radius: 12px; background: color-mix(in srgb, var(--jco-accent) 6%, #fff); }
 [data-jco-block="summary"] .jgc:empty { display: none; }
+
+/* «Guardar dirección» (cliente con direcciones guardadas) */
+.jco-addr-save { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.jco-addr-save__btn { min-height: 44px; padding: 10px 22px; font-size: 14px; }
+.jco-addr-save__btn.is-busy { opacity: .6; cursor: progress; }
+.jco-saved-ok { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 13px; font-weight: 600; }
+@media (max-width: 575px) {
+  .jco-addr-save { flex-direction: column; align-items: stretch; }
+  .jco-addr-save__btn { width: 100%; min-height: 48px; font-size: 15px; }
+  .jco-addr-save .jco-chip { align-self: center; }
+}

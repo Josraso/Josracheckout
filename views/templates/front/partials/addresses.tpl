@@ -48,13 +48,19 @@
       <input type="hidden" name="jco[delivery_edit]" value="{$a.delivery_edit|intval}" data-jco-edit="delivery">
       {if $a.delivery_edit}
         <div class="jco-editbar">
-          <span>{l s='Editando «%s»' sprintf=[$a.delivery_edit_alias] mod='josracheckout'}<small>{l s='Los cambios se guardan en tu cuenta al pagar.' mod='josracheckout'}</small></span>
+          <span>{l s='Editando «%s»' sprintf=[$a.delivery_edit_alias] mod='josracheckout'}<small>{l s='Pulsa «Guardar cambios» para usarlos en este pedido.' mod='josracheckout'}</small></span>
           <button type="button" class="jco-chip" data-jco-edit-cancel="delivery" data-id="{$a.delivery_edit|intval}">{l s='Cancelar' mod='josracheckout'}</button>
         </div>
       {/if}
       {foreach from=$a.delivery_fields item=field}
         {include file='module:josracheckout/views/templates/front/partials/field.tpl' field=$field}
       {/foreach}
+      {if $a.saved}
+        <div class="jco-addr-save">
+          <button type="button" class="jco-btn jco-addr-save__btn" data-jco-addr-save="delivery">{if $a.delivery_edit}{l s='Guardar cambios' mod='josracheckout'}{else}{l s='Guardar dirección' mod='josracheckout'}{/if}</button>
+          {if $a.delivery_edit}<button type="button" class="jco-chip" data-jco-edit-cancel="delivery" data-id="{$a.delivery_edit|intval}">{l s='Cancelar' mod='josracheckout'}</button>{/if}
+        </div>
+      {/if}
     </div>
   </div>
 
@@ -83,13 +89,19 @@
       <input type="hidden" name="jco[invoice_edit]" value="{$a.invoice_edit|intval}" data-jco-edit="invoice">
       {if $a.invoice_edit}
         <div class="jco-editbar">
-          <span>{l s='Editando «%s»' sprintf=[$a.invoice_edit_alias] mod='josracheckout'}<small>{l s='Los cambios se guardan en tu cuenta al pagar.' mod='josracheckout'}</small></span>
+          <span>{l s='Editando «%s»' sprintf=[$a.invoice_edit_alias] mod='josracheckout'}<small>{l s='Pulsa «Guardar cambios» para usarlos en este pedido.' mod='josracheckout'}</small></span>
           <button type="button" class="jco-chip" data-jco-edit-cancel="invoice" data-id="{$a.invoice_edit|intval}">{l s='Cancelar' mod='josracheckout'}</button>
         </div>
       {/if}
       {foreach from=$a.invoice_fields item=field}
         {include file='module:josracheckout/views/templates/front/partials/field.tpl' field=$field}
       {/foreach}
+      {if $a.saved}
+        <div class="jco-addr-save">
+          <button type="button" class="jco-btn jco-addr-save__btn" data-jco-addr-save="invoice">{if $a.invoice_edit}{l s='Guardar cambios' mod='josracheckout'}{else}{l s='Guardar dirección' mod='josracheckout'}{/if}</button>
+          {if $a.invoice_edit}<button type="button" class="jco-chip" data-jco-edit-cancel="invoice" data-id="{$a.invoice_edit|intval}">{l s='Cancelar' mod='josracheckout'}</button>{/if}
+        </div>
+      {/if}
     </div>
   </div>
 

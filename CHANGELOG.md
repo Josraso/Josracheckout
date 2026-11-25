@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 — 2026-11-25
+- Clientes que ya tienen direcciones guardadas: al editar una («Editar») o al añadir otra («+ Nueva dirección») sale el botón «Guardar cambios» / «Guardar dirección». La guarda ya en su cuenta, la deja elegida para este pedido y recalcula transporte, pagos y totales, sin esperar al botón de pago. Si algo falta o está mal, se marca el campo como al pagar.
+- Si la dirección editada ya tiene pedidos, se guarda como copia (como hace PrestaShop) y los pedidos antiguos no cambian.
+- En el móvil el botón va a todo el ancho, y al guardar la pantalla vuelve a la dirección con el aviso «Dirección guardada en tu cuenta».
+- Si el cliente no pulsa «Guardar» y paga, se guarda al pagar como hasta ahora. La primera compra y los invitados siguen igual.
+
 ## 1.7.0 — 2026-11-24
 - Regalos: el checkout ya no da a elegir regalos con reglas de carrito. Los regalos a elegir por tramos se configuran en «Producto de regalo automático» (josra_giftproduct 2.1.0) y el checkout los muestra en el resumen: se eligen ahí, con su combinación, y el transporte y los totales se recalculan solos.
 - Fuera la pestaña «Regalos». Si quedaban reglas de carrito de regalo activas que usaba el checkout, la configuración las lista para que las desactives (las que no tienen código PrestaShop las aplicaría solas a todos los carritos).
