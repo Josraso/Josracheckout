@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 — 2026-11-29
+- Nuevo: peso en «Tu pedido». En Configurar > General hay dos interruptores, «Peso en cada producto» y «Peso total del pedido», que se pueden activar por separado, los dos o ninguno (vienen apagados).
+- Peso en cada producto: debajo del nombre sale el peso de la línea y, si lleva más de una unidad, el de cada una («Peso: 3 kg (1,5 kg/ud.)»). Cuenta el peso de la combinación. Los productos sin peso no muestran nada.
+- Peso total: una línea «Peso total» encima del total, la misma suma que usa PrestaShop para calcular el transporte. Se actualiza sola al cambiar cantidades o regalos.
+
 ## 1.8.0 — 2026-11-25
 - Clientes que ya tienen direcciones guardadas: al editar una («Editar») o al añadir otra («+ Nueva dirección») sale el botón «Guardar cambios» / «Guardar dirección». La guarda ya en su cuenta, la deja elegida para este pedido y recalcula transporte, pagos y totales, sin esperar al botón de pago. Si algo falta o está mal, se marca el campo como al pagar.
 - Si la dirección editada ya tiene pedidos, se guarda como copia (como hace PrestaShop) y los pedidos antiguos no cambian.

@@ -1608,6 +1608,7 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             'cart' => $presented,
             'applied' => $applied,
             'giftproduct' => $giftBlock,
+            'weight' => $this->weightVars($cart),
             'tax_mode' => (string) JcoConfig::get('TAX_DISPLAY'),
             'tax_free' => $this->cartTaxFree($cart),
             'taxes' => JcoConfig::get('TAX_DISPLAY') === 'full' ? $this->taxBreakdown() : [],
@@ -1615,6 +1616,56 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             'vouchers_allowed' => (bool) CartRule::isFeatureActive(),
             'errors' => isset($this->fieldErrors['summary']) ? $this->fieldErrors['summary'] : [],
         ];
+    }
+
+    /**
+     * Pesos para «Tu pedido» según la configuración: el de cada línea (clave producto-combinación-personalización)
+     * y el total del carrito, con la unidad de la tienda. Mismo cálculo que PrestaShop usa para el transporte.
+     */
+    protected function weightVars($cart)
+    {
+        $out = ['line' => (bool) JcoConfig::get('WEIGHT_LINE'), 'total' => (bool) JcoConfig::get('WEIGHT_TOTAL'), 'lines' => [], 'total_value' => ''];
+        if (!$out['line'] && !$out['total']) {
+            return $out;
+        }
+        $unit = (string) Configuration::get('PS_WEIGHT_UNIT');
+        if ($out['line']) {
+            foreach ($cart->getProducts() as $p) {
+                // PrestaShop ya deja en 'weight' el peso de la unidad: producto + combinación + personalización
+                $w = isset($p['weight']) ? (float) $p['weight'] : 0.0;
+                $qty = isset($p['cart_quantity']) ? (int) $p['cart_quantity'] : (int) $p['quantity'];
+                if ($w <= 0 || $qty <= 0) {
+                    continue;
+                }
+                $key = (int) $p['id_product'] . '-' . (int) $p['id_product_attribute'] . '-' . (isset($p['id_customization']) ? (int) $p['id_customization'] : 0);
+                $out['lines'][$key] = [
+                    'value' => $this->formatWeight($w * $qty, $unit),
+                    'unit' => $qty > 1 ? $this->formatWeight($w, $unit) : '',
+                ];
+            }
+        }
+        if ($out['total']) {
+            $total = (float) $cart->getTotalWeight();
+            $out['total_value'] = $total > 0 ? $this->formatWeight($total, $unit) : '';
+        }
+
+        return $out;
+    }
+
+    /** Peso con hasta 3 decimales, sin ceros de más y con el separador del idioma (1,25 kg) */
+    protected function formatWeight($w, $unit)
+    {
+        $w = round((float) $w, 3);
+        $txt = rtrim(rtrim(number_format($w, 3, '.', ''), '0'), '.');
+        try {
+            if (method_exists($this->context, 'getCurrentLocale') && $this->context->getCurrentLocale()) {
+                $txt = $this->context->getCurrentLocale()->formatNumber($w);
+            }
+        } catch (Exception $e) {
+            // se queda con el formato sencillo
+        }
+
+        return trim($txt . ' ' . $unit);
     }
 
     /**

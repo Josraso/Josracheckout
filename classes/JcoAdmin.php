@@ -137,7 +137,7 @@ class JcoAdmin
                 JcoConfig::set('GUEST_DEFAULT', Tools::getValue('GUEST_DEFAULT') === 'account' ? 'account' : 'guest');
                 $td = (string) Tools::getValue('TAX_DISPLAY');
                 JcoConfig::set('TAX_DISPLAY', in_array($td, ['ps', 'full', 'none'], true) ? $td : 'ps');
-                foreach (['FREEBAR', 'REMEMBER', 'SHOW_GIFTWRAP', 'SHOW_MESSAGE', 'NATIVE_PARAM'] as $k) {
+                foreach (['FREEBAR', 'REMEMBER', 'SHOW_GIFTWRAP', 'SHOW_MESSAGE', 'WEIGHT_LINE', 'WEIGHT_TOTAL', 'NATIVE_PARAM'] as $k) {
                     JcoConfig::set($k, (int) (bool) Tools::getValue($k));
                 }
                 foreach (['COLOR_ACCENT', 'COLOR_ACCENT_TEXT', 'COLOR_INK'] as $k) {
@@ -300,6 +300,8 @@ class JcoAdmin
                     $this->sw('REMEMBER', $this->l('Recordar lo escrito'), $this->l('Si el cliente recarga o vuelve atrás, se recupera lo que había escrito (se guarda solo en su navegador; nunca la contraseña).')),
                     $this->sw('SHOW_GIFTWRAP', $this->l('Mostrar «Envolver para regalo»'), $this->l('Solo si está activado en Parámetros de la tienda > Ajustes de pedidos.')),
                     $this->sw('SHOW_MESSAGE', $this->l('Mostrar comentario del pedido')),
+                    $this->sw('WEIGHT_LINE', $this->l('Peso en cada producto'), $this->l('En «Tu pedido», debajo de cada producto: el peso de la línea (y el de cada unidad si lleva más de una). Los productos sin peso no muestran nada.')),
+                    $this->sw('WEIGHT_TOTAL', $this->l('Peso total del pedido'), sprintf($this->l('Una línea «Peso total» encima del total. Se usa el peso de cada producto y combinación, en la unidad de la tienda (%s).'), (string) Configuration::get('PS_WEIGHT_UNIT'))),
                     $this->select('TAX_DISPLAY', $this->l('Impuestos en el resumen'), [
                         'ps' => $this->l('Como PrestaShop (según «Mostrar impuestos» de la tienda)'),
                         'full' => $this->l('Desglose completo: base imponible, cada impuesto y total'),

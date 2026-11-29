@@ -3,6 +3,7 @@
  *}
 {assign var=s value=$jco.summary}
 {assign var=cart value=$s.cart}
+{assign var=jw value=$s.weight}
 <div class="jco-sum-head">
   <h2 class="jco-h jco-h--plain">{l s='Tu pedido' mod='josracheckout'}</h2>
   <span class="jco-h__aside">{$cart.summary_string} · <a href="{$jco.cart_url}" class="jco-link">{l s='editar carrito' mod='josracheckout'}</a></span>
@@ -21,6 +22,10 @@
       <div class="jco-item__t">
         <b>{$product.name}</b>
         {if $product.attributes}<span>{foreach from=$product.attributes key=k item=v name=at}{$k}: {$v}{if !$smarty.foreach.at.last}, {/if}{/foreach}</span>{/if}
+        {if $jw.line}
+          {assign var=jwk value="{$product.id_product|intval}-{$product.id_product_attribute|intval}-{$product.id_customization|intval}"}
+          {if isset($jw.lines[$jwk])}<span class="jco-item__w">{l s='Peso:' mod='josracheckout'} {$jw.lines[$jwk].value}{if $jw.lines[$jwk].unit} ({l s='%s/ud.' sprintf=[$jw.lines[$jwk].unit] mod='josracheckout'}){/if}</span>{/if}
+        {/if}
         {* lo que otros módulos añaden a la línea, como en el carrito de PrestaShop (p. ej. la etiqueta REGALO de josra_giftproduct) *}
         {capture name=jco_extra}{hook h='displayCartExtraProductActions' product=$product}{/capture}
         {if $smarty.capture.jco_extra}<div class="jco-item__extra">{$smarty.capture.jco_extra nofilter}</div>{/if}
@@ -68,6 +73,9 @@
 {/if}
 
 <div class="jco-totals">
+  {if $jw.total && $jw.total_value}
+    <div class="jco-totals__row is-weight"><span>{l s='Peso total' mod='josracheckout'}</span><span>{$jw.total_value}</span></div>
+  {/if}
   {foreach from=$cart.subtotals item=sub}
     {if $sub && $sub.value && $sub.type !== 'tax'}
       <div class="jco-totals__row{if $sub.type == 'discount'} is-disc{/if}"><span>{$sub.label}</span><span>{$sub.value}</span></div>

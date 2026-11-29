@@ -27,6 +27,8 @@ class JcoConfig
             'REMEMBER' => 1,
             'SHOW_GIFTWRAP' => 1,
             'SHOW_MESSAGE' => 1,
+            'WEIGHT_LINE' => 0,
+            'WEIGHT_TOTAL' => 0,
             'UNAVAILABLE' => 'show',
             'PHOTON' => 0,
             'PHOTON_COUNTRIES' => '[]',
