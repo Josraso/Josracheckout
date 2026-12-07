@@ -24,6 +24,14 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
 {
     const TMP_ALIAS = 'jco-tmp';
 
+    /**
+     * Módulos de pago que no devuelven ninguna opción mientras no haya un cliente identificado (PayPal oficial
+     * 6.7: «if (false === $this->context->customer->isLogged(true)) return [];»). En el checkout normal el
+     * cliente ya existe al llegar al pago, pero aquí se crea al pulsar «Pagar»: hasta entonces se muestra una
+     * opción provisional con su nombre y, al pagar, se cambia por la de verdad del módulo.
+     */
+    const PAY_NEEDS_CUSTOMER = ['paypal' => 'PayPal'];
+
     public $ssl = true;
 
     /** @var CheckoutSession|null */
@@ -165,6 +173,8 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                 'email' => $this->module->l('Revisa el email.', 'checkout'),
                 'conditions' => $this->module->l('Tienes que aceptar las condiciones para continuar.', 'checkout'),
                 'payment' => $this->module->l('Elige un método de pago.', 'checkout'),
+                'payGone' => $this->module->l('El método de pago elegido ya no está disponible para este pedido. Elige otro.', 'checkout'),
+                'payNoAction' => $this->module->l('Este método de pago no se puede completar desde esta página. Elige otro.', 'checkout'),
                 'carrier' => $this->module->l('Elige cómo quieres recibir el pedido.', 'checkout'),
                 'error' => $this->module->l('No se ha podido completar. Revisa los campos marcados.', 'checkout'),
                 'network' => $this->module->l('Error de conexión. Inténtalo de nuevo.', 'checkout'),
@@ -1538,6 +1548,9 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         if (is_array($options) && isset($options['caixabankconsumerfinance']) && !$this->ccfAvailable($cart)) {
             unset($options['caixabankconsumerfinance']);
         }
+        if (!$isFree) {
+            $options = $this->addPendingCustomerOptions((array) $options);
+        }
         $order = $this->orderIndex('PAYMENT_ORDER');
         $groups = [];
         $i = 0;
@@ -1566,6 +1579,8 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                     && is_file(_PS_MODULE_DIR_ . 'josracheckout/img/pay/' . basename($logos[$key]['file']))) {
                     $opt['logo'] = $this->module->getPathUri() . 'img/pay/' . basename($logos[$key]['file']);
                 }
+                // clave estable (módulo|posición) para volver a marcar la misma opción cuando se repinta el bloque
+                $opt['jco_key'] = $key;
                 $flat[] = $opt;
             }
         }
@@ -1582,6 +1597,49 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
             'hook_before_confirmation' => Hook::exec('displayCheckoutBeforeConfirmation'),
             'hook_binaries' => Hook::exec('displayPaymentByBinaries'),
         ];
+    }
+
+    /**
+     * Opción provisional para los módulos de PAY_NEEDS_CUSTOMER cuando todavía no hay cliente: solo si el módulo
+     * está activo, enganchado a paymentOptions y permitido por Pago > Preferencias (moneda, país, grupo y
+     * transportista; lo filtra Hook::getHookModuleExecList) y no ha devuelto ya sus opciones.
+     */
+    protected function addPendingCustomerOptions(array $options)
+    {
+        if ($this->isKnown()) {
+            return $options;
+        }
+        $hooked = [];
+        foreach ((array) Hook::getHookModuleExecList('paymentOptions') as $row) {
+            if (!empty($row['module'])) {
+                $hooked[$row['module']] = true;
+            }
+        }
+        $seen = JcoConfig::getJson('PAYMENT_SEEN');
+        foreach (self::PAY_NEEDS_CUSTOMER as $module => $name) {
+            if (!empty($options[$module]) || empty($hooked[$module]) || !Module::isEnabled($module)) {
+                continue;
+            }
+            $label = !empty($seen[$module . '|0']) ? $seen[$module . '|0'] : sprintf($this->module->l('Pagar con %s', 'checkout'), $name);
+            $logo = '';
+            if (is_file(_PS_MODULE_DIR_ . $module . '/views/img/' . $module . '_logo.png')) {
+                $logo = Media::getMediaPath(_PS_MODULE_DIR_ . $module . '/views/img/' . $module . '_logo.png');
+            }
+            $options[$module] = [[
+                'id' => 'payment-option-jco-' . $module,
+                'module_name' => $module,
+                'binary' => false,
+                'action' => '',
+                'form' => '',
+                'inputs' => [],
+                'logo' => $logo,
+                'additionalInformation' => '',
+                'call_to_action_text' => $label,
+                'jco_pending' => true,
+            ]];
+        }
+
+        return $options;
     }
 
     protected function summaryVars()

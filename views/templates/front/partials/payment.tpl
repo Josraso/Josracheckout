@@ -13,7 +13,7 @@
       <div class="jco-opt jco-opt--pay" data-jco-pay-option="{$option.id}">
         <div id="{$option.id}-container" class="payment-option">
           <label class="jco-opt__row" for="{$option.id}">
-            <input class="ps-shown-by-js{if $option.binary} binary{/if}" id="{$option.id}" data-module-name="{$option.module_name}" name="payment-option" type="radio" required
+            <input class="ps-shown-by-js{if $option.binary} binary{/if}" id="{$option.id}" data-module-name="{$option.module_name}" data-jco-key="{if isset($option.jco_key)}{$option.jco_key|escape:'html':'UTF-8'}{/if}"{if !empty($option.jco_pending)} data-jco-pending="1"{/if} name="payment-option" type="radio" required
                    {if $p.is_free || $p.options|count == 1}checked{/if}>
             <span class="jco-rd"></span>
             <span class="jco-opt__t"><b>{$option.call_to_action_text}</b></span>

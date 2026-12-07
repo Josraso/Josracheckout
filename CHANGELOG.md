@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1 — 2026-12-07
+- PayPal (módulo oficial) ya sale como forma de pago. PayPal no ofrece nada hasta que el cliente existe, y en este checkout el cliente se crea al pulsar «Pagar»: ahora sale «Pagar con PayPal» desde el principio y, al pagar, se cambia sola por la opción de verdad de PayPal. Solo sale si PayPal está permitido para la moneda, el país, el grupo y el transportista en Pago > Preferencias.
+- PayPal tiene que estar en modo «Redirección». En «En contexto» (ventana emergente) no funciona fuera del checkout normal; la pestaña Pago lo avisa.
+- Al pagar se comprueba que la forma de pago elegida sigue disponible: si ha desaparecido, se avisa y no se paga con otra.
+- Al repintar los pagos (cambio de dirección, transporte…) se vuelve a marcar la misma opción aunque cambie la lista.
+- La tabla de logos explica que cada opción aparece después de ofrecerse una vez en el checkout.
+
 ## 1.9.0 — 2026-11-29
 - Nuevo: peso en «Tu pedido». En Configurar > General hay dos interruptores, «Peso en cada producto» y «Peso total del pedido», que se pueden activar por separado, los dos o ninguno (vienen apagados).
 - Peso en cada producto: debajo del nombre sale el peso de la línea y, si lleva más de una unidad, el de cada una («Peso: 3 kg (1,5 kg/ud.)»). Cuenta el peso de la combinación. Los productos sin peso no muestran nada.
