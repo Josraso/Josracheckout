@@ -128,12 +128,12 @@
   }
 
   function saveState() {
-    var st = { conditions: {}, payment: null, paymentModule: null, voucher: '', pw: '', pwShown: false };
+    var st = { conditions: {}, payment: null, paymentModule: null, paymentKey: null, voucher: '', pw: '', pwShown: false };
     var pw = qs('input[name="customer[password]"]');
     if (pw) { st.pw = pw.value; st.pwShown = pw.type === 'text'; }
     qsa('#conditions-to-approve input[type="checkbox"]').forEach(function (c) { st.conditions[c.name] = c.checked; });
     var sel = qs('input[name="payment-option"]:checked');
-    if (sel) { st.payment = sel.id; st.paymentModule = sel.getAttribute('data-module-name'); }
+    if (sel) { st.payment = sel.id; st.paymentModule = sel.getAttribute('data-module-name'); st.paymentKey = sel.getAttribute('data-jco-key'); }
     var v = qs('[data-jco-voucher-code]');
     if (v) { st.voucher = v.value; }
     return st;
@@ -142,7 +142,12 @@
   function restoreState(st) {
     qsa('#conditions-to-approve input[type="checkbox"]').forEach(function (c) { if (st.conditions[c.name]) { c.checked = true; } });
     if (st.payment && !qs('input[name="payment-option"]:checked')) {
-      var el = document.getElementById(st.payment) || qs('input[name="payment-option"][data-module-name="' + st.paymentModule + '"]');
+      // primero por módulo|posición: los ids «payment-option-N» cambian si aparece o desaparece otra opción
+      // (PayPal solo da su opción de verdad cuando el cliente ya existe, al pulsar «Pagar»)
+      // (si la opción elegida ya no está, no se marca otra: el cliente vuelve a elegir)
+      var el = st.paymentKey
+        ? qs('input[name="payment-option"][data-jco-key="' + st.paymentKey.replace(/"/g, '') + '"]')
+        : (document.getElementById(st.payment) || qs('input[name="payment-option"][data-module-name="' + st.paymentModule + '"]'));
       if (el && root.contains(el)) { el.checked = true; }
     }
     var v = qs('[data-jco-voucher-code]');
@@ -498,7 +503,8 @@
       // pedido gratis: la opción "free_order" llega marcada; si no, se busca cualquier formulario
       sel = qs('input[name="payment-option"]');
     }
-    if (!sel) { showErrors([txt.payment]); return; }
+    if (!sel) { lockPay(false); showErrors([txt.payment]); return; }
+    if (sel.hasAttribute('data-jco-pending')) { lockPay(false); showErrors([txt.payGone]); return; }
     if (sel.classList.contains('binary')) {
       var mod = sel.getAttribute('data-module-name');
       var conf = document.getElementById('payment-confirmation');
@@ -511,6 +517,8 @@
     var holder = document.getElementById('pay-with-' + sel.id + '-form');
     var form = holder ? holder.querySelector('form') : null;
     if (!form) { lockPay(false); showErrors([txt.error]); return; }
+    // opción sin dirección de pago (PayPal en modo «En contexto» solo funciona con su botón en el checkout normal)
+    if (form.id === 'payment-' + sel.id + '-form' && !form.getAttribute('action')) { lockPay(false); showErrors([txt.payNoAction]); return; }
     emit('jcoBeforePayment', { option: sel.id });
     payAllowed = true;
     if (typeof form.requestSubmit === 'function') {
@@ -549,6 +557,8 @@
     if (!validate()) { return; }
     lockPay(true);
     busyPay = true;
+    var picked = qs('input[name="payment-option"]:checked');
+    var wantKey = picked ? picked.getAttribute('data-jco-key') : '';
     post('submit', {}, ['payment']).then(function (resp) {
       busyPay = false;
       if (!resp || !resp.ok) {
@@ -560,6 +570,14 @@
           showErrors([txt.error]);
         }
         resetCaptchas();
+        return;
+      }
+      // al repintar los pagos con el cliente ya creado, la opción elegida tiene que seguir ahí: nunca se paga con otra
+      var now = qs('input[name="payment-option"]:checked');
+      if (wantKey && (!now || now.getAttribute('data-jco-key') !== wantKey)) {
+        if (now) { now.checked = false; paymentUi(); }
+        lockPay(false);
+        showErrors([txt.payGone]);
         return;
       }
       forget();

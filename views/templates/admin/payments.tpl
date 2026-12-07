@@ -47,9 +47,12 @@
         </p>
       </div>
     </div>
+    {if $jco_paypal_ctx}
+      <div class="alert alert-warning">{l s='PayPal está en modo «En contexto» (ventana emergente). Ese modo necesita el JavaScript de PayPal del checkout normal y en esta página no funciona: en PayPal > Configurar el módulo, pon «Proceso de pago de PayPal» en «Redirección» y guarda.' mod='josracheckout'}</div>
+    {/if}
     <h4 style="margin-top:25px"><i class="icon-picture"></i> {l s='Logos de los métodos de pago' mod='josracheckout'}</h4>
     {if $jco_pay_options}
-      <p class="help-block">{l s='Sube un logo para las opciones que no traen o cuyo logo no te gusta (png, jpg, gif o webp, recomendado unos 180 x 52 px con fondo transparente). «Usar siempre» lo pone aunque el módulo traiga el suyo.' mod='josracheckout'}</p>
+      <p class="help-block">{l s='Sube un logo para las opciones que no traen o cuyo logo no te gusta (png, jpg, gif o webp, recomendado unos 180 x 52 px con fondo transparente). «Usar siempre» lo pone aunque el módulo traiga el suyo. Cada opción sale aquí después de haberse ofrecido una vez en el checkout.' mod='josracheckout'}</p>
       <table class="table">
         <thead><tr><th>{l s='Módulo' mod='josracheckout'}</th><th>{l s='Opción' mod='josracheckout'}</th><th>{l s='Logo propio' mod='josracheckout'}</th><th>{l s='Subir' mod='josracheckout'}</th><th class="text-center">{l s='Usar siempre' mod='josracheckout'}</th><th class="text-center">{l s='Quitar' mod='josracheckout'}</th></tr></thead>
         <tbody>

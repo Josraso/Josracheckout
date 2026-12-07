@@ -516,6 +516,8 @@ class JcoAdmin
             'jco_items' => $this->ordered($mods, JcoConfig::getJson('PAYMENT_ORDER')),
             'jco_default' => (string) JcoConfig::get('PAYMENT_DEFAULT'),
             'jco_pay_options' => $options,
+            // PayPal oficial en modo «En contexto»: su opción no lleva dirección de pago y en esta página no se puede pagar
+            'jco_paypal_ctx' => Module::isEnabled('paypal') && (int) Configuration::get('PAYPAL_EXPRESS_CHECKOUT_IN_CONTEXT'),
             'jco_ccf' => [
                 'installed' => Module::isInstalled('caixabankconsumerfinance'),
                 'on' => (int) JcoConfig::get('CCF_AUTOHIDE'),
