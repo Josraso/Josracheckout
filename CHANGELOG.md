@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.11.1 — 2026-12-10
+- Arreglado: la configuración daba error al abrirse («Cannot assign an empty string to a string offset») por los textos del transporte.
+
 ## 1.11.0 — 2026-12-10
 - El transporte se puede ocultar por separado para clientes sin sesión y con sesión, cada uno con su texto (por idioma; vacío: «A determinar según destino»). Sale en la ventana de producto añadido, el carrito desplegable y la página del carrito, con cualquier importe, no solo cuando sale «Gratis». El total y los impuestos se muestran sin transporte. En el checkout se ve el precio real.
 - Sustituye a la opción «A calcular según destino» de la 1.10.0: si la tenías activada, pasa a «Ocultar el transporte sin iniciar sesión».

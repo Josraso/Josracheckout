@@ -401,6 +401,8 @@ class JcoAdmin
         $helper->token = Tools::getAdminTokenLite('AdminModules');
         foreach (['SHIP_TEXT_GUEST', 'SHIP_TEXT_LOGGED'] as $k) {
             $texts = JcoConfig::getJson($k);
+            // aquí llega el JSON guardado como texto: se cambia por el array por idioma que espera el formulario
+            $values[$k] = [];
             foreach (Language::getLanguages(false) as $lang) {
                 $id = (int) $lang['id_lang'];
                 $values[$k][$id] = isset($texts[$id]) ? $texts[$id] : '';
