@@ -26,7 +26,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.10.0';
+        $this->version = '1.11.0';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -110,14 +110,26 @@ class Josracheckout extends Module
     }
 
     /**
-     * «A calcular según destino»: mientras el carrito no tiene dirección de entrega, el transporte a 0 no se
-     * enseña como «Gratis» (PrestaShop lo calcula con el país por defecto). Solo cambia el texto.
+     * Ocultar el transporte (sin sesión / con sesión, cada uno con su texto): en la ventana de producto añadido,
+     * el carrito desplegable y la página del carrito, el importe del transporte se cambia por el texto y el total
+     * (y los impuestos) se dan sin transporte. En el checkout (el del módulo y el de PrestaShop) no se toca.
      * En 1.7 el carrito presentado es un array; en 8 y 9, un CartLazyArray, que solo deja cambiar
-     * 'subtotals' forzando offsetSet.
+     * 'subtotals' y 'totals' forzando offsetSet.
      */
     public function hookActionPresentCart($params)
     {
-        if (!JcoConfig::get('SHIPPING_PENDING') || !isset($params['presentedCart'])) {
+        if (!isset($params['presentedCart'])) {
+            return;
+        }
+        $customer = $this->context->customer;
+        $logged = $customer && $customer->isLogged();
+        if (!JcoConfig::get($logged ? 'SHIP_HIDE_LOGGED' : 'SHIP_HIDE_GUEST')) {
+            return;
+        }
+        $c = isset($this->context->controller) ? $this->context->controller : null;
+        if (!($c instanceof FrontController) || $c instanceof OrderController
+            || stripos(get_class($c), 'Josracheckout') === 0
+            || (isset($c->php_self) && in_array($c->php_self, ['order', 'order-confirmation', 'history', 'order-detail'], true))) {
             return;
         }
         try {
@@ -125,35 +137,84 @@ class Josracheckout extends Module
             if (!is_array($presented) && !($presented instanceof ArrayAccess)) {
                 return;
             }
-            if (!empty($presented['is_virtual']) || !empty($presented['id_address_delivery'])) {
+            if (!empty($presented['is_virtual'])) {
                 return;
             }
             $subtotals = isset($presented['subtotals']) ? $presented['subtotals'] : null;
             if (!is_array($subtotals) || empty($subtotals['shipping']) || !is_array($subtotals['shipping'])) {
                 return;
             }
-            if (isset($subtotals['shipping']['amount']) && (float) $subtotals['shipping']['amount'] != 0) {
+            $cart = isset($params['cart']) && $params['cart'] instanceof Cart ? $params['cart'] : $this->context->cart;
+            if (!Validate::isLoadedObject($cart)) {
                 return;
             }
             // cupón de envío gratis de verdad (sin limitar transportista): «Gratis» es correcto
-            $cart = isset($params['cart']) && $params['cart'] instanceof Cart ? $params['cart'] : $this->context->cart;
-            if (Validate::isLoadedObject($cart)) {
-                foreach ((array) $cart->getCartRules() as $rule) {
-                    if (!empty($rule['free_shipping']) && empty($rule['carrier_restriction'])) {
-                        return;
+            foreach ((array) $cart->getCartRules() as $rule) {
+                if (!empty($rule['free_shipping']) && empty($rule['carrier_restriction'])) {
+                    return;
+                }
+            }
+            $subtotals['shipping']['value'] = $this->shippingText($logged);
+            $subtotals['shipping']['amount'] = 0;
+
+            // total e impuestos sin el transporte, para que cuadren con lo que se ve
+            $incl = (float) $cart->getOrderTotal(true, Cart::BOTH_WITHOUT_SHIPPING);
+            $excl = (float) $cart->getOrderTotal(false, Cart::BOTH_WITHOUT_SHIPPING);
+            if (!empty($subtotals['tax']) && is_array($subtotals['tax'])) {
+                $subtotals['tax']['amount'] = $incl - $excl;
+                $subtotals['tax']['value'] = $this->formatPrice($incl - $excl, $cart);
+            }
+            $totals = isset($presented['totals']) ? $presented['totals'] : null;
+            if (is_array($totals)) {
+                $withTax = isset($totals['total']['amount'], $totals['total_including_tax']['amount'])
+                    && abs((float) $totals['total']['amount'] - (float) $totals['total_including_tax']['amount']) < 0.005;
+                foreach (['total' => $withTax ? $incl : $excl, 'total_including_tax' => $incl, 'total_excluding_tax' => $excl] as $k => $amount) {
+                    if (isset($totals[$k]) && is_array($totals[$k])) {
+                        $totals[$k]['amount'] = $amount;
+                        $totals[$k]['value'] = $this->formatPrice($amount, $cart);
                     }
                 }
             }
-            $subtotals['shipping']['value'] = $this->l('A calcular según destino');
             if (is_array($presented)) {
                 $presented['subtotals'] = $subtotals;
+                if (is_array($totals)) {
+                    $presented['totals'] = $totals;
+                }
             } elseif (method_exists($presented, 'offsetSet')) {
                 $presented->offsetSet('subtotals', $subtotals, true);
+                if (is_array($totals)) {
+                    $presented->offsetSet('totals', $totals, true);
+                }
             }
         } catch (Exception $e) {
-            // nunca romper el carrito por un texto
+            // nunca romper el carrito por esto
         } catch (Error $e) {
         }
+    }
+
+    /** Texto que sale en lugar del transporte, en el idioma del cliente */
+    protected function shippingText($logged)
+    {
+        $texts = JcoConfig::getJson($logged ? 'SHIP_TEXT_LOGGED' : 'SHIP_TEXT_GUEST');
+        $id = (int) $this->context->language->id;
+        if (!empty($texts[$id])) {
+            return (string) $texts[$id];
+        }
+
+        return $this->l('A determinar según destino');
+    }
+
+    protected function formatPrice($amount, $cart)
+    {
+        $currency = Currency::getCurrencyInstance((int) $cart->id_currency ?: (int) $this->context->currency->id);
+        try {
+            if (method_exists($this->context, 'getCurrentLocale') && $this->context->getCurrentLocale()) {
+                return $this->context->getCurrentLocale()->formatPrice($amount, $currency->iso_code);
+            }
+        } catch (Exception $e) {
+        }
+
+        return Tools::displayPrice($amount, $currency);
     }
 
     /** «Saltar la página del carrito»: script que quita el botón «Carrito» del carrito desplegable */

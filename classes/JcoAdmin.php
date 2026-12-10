@@ -137,8 +137,15 @@ class JcoAdmin
                 JcoConfig::set('GUEST_DEFAULT', Tools::getValue('GUEST_DEFAULT') === 'account' ? 'account' : 'guest');
                 $td = (string) Tools::getValue('TAX_DISPLAY');
                 JcoConfig::set('TAX_DISPLAY', in_array($td, ['ps', 'full', 'none'], true) ? $td : 'ps');
-                foreach (['FREEBAR', 'REMEMBER', 'SHOW_GIFTWRAP', 'SHOW_MESSAGE', 'WEIGHT_LINE', 'WEIGHT_TOTAL', 'SHIPPING_PENDING', 'SKIP_CART', 'NATIVE_PARAM'] as $k) {
+                foreach (['FREEBAR', 'REMEMBER', 'SHOW_GIFTWRAP', 'SHOW_MESSAGE', 'WEIGHT_LINE', 'WEIGHT_TOTAL', 'SHIP_HIDE_GUEST', 'SHIP_HIDE_LOGGED', 'SKIP_CART', 'NATIVE_PARAM'] as $k) {
                     JcoConfig::set($k, (int) (bool) Tools::getValue($k));
+                }
+                foreach (['SHIP_TEXT_GUEST', 'SHIP_TEXT_LOGGED'] as $k) {
+                    $texts = [];
+                    foreach (Language::getLanguages(false) as $lang) {
+                        $texts[(int) $lang['id_lang']] = trim(strip_tags((string) Tools::getValue($k . '_' . (int) $lang['id_lang'])));
+                    }
+                    JcoConfig::setJson($k, $texts);
                 }
                 foreach (['COLOR_ACCENT', 'COLOR_ACCENT_TEXT', 'COLOR_INK'] as $k) {
                     $c = trim((string) Tools::getValue($k));
@@ -302,8 +309,11 @@ class JcoAdmin
                     $this->sw('SHOW_MESSAGE', $this->l('Mostrar comentario del pedido')),
                     $this->sw('WEIGHT_LINE', $this->l('Peso en cada producto'), $this->l('En «Tu pedido», debajo de cada producto: el peso de la línea (y el de cada unidad si lleva más de una). Los productos sin peso no muestran nada.')),
                     $this->sw('WEIGHT_TOTAL', $this->l('Peso total del pedido'), sprintf($this->l('Una línea «Peso total» encima del total. Se usa el peso de cada producto y combinación, en la unidad de la tienda (%s).'), (string) Configuration::get('PS_WEIGHT_UNIT'))),
-                    $this->sw('SHIPPING_PENDING', $this->l('«A calcular según destino» en el transporte'), $this->l('Mientras el carrito no tiene dirección de entrega, PrestaShop pone el transporte como «Gratis» si en el país por defecto hay un transportista gratuito. Con esto sale «A calcular según destino» en la ventana de producto añadido, el carrito desplegable, la página del carrito y el checkout. En cuanto hay dirección, sale el precio real. Si hay un cupón de envío gratis, sigue saliendo «Gratis». Solo cambia el texto, no los importes. Funciona aunque la compra en un paso esté desactivada.')),
-                    $this->sw('SKIP_CART', $this->l('Saltar la página del carrito'), $this->l('Ir al carrito lleva directamente a la compra en un paso (allí se cambian cantidades y se quitan productos). En el carrito desplegable se quita el botón «Carrito» y queda solo el de tramitar pedido. Con el carrito vacío se sigue viendo la página del carrito de PrestaShop.')),
+                    $this->sw('SHIP_HIDE_GUEST', $this->l('Ocultar el transporte sin iniciar sesión'), $this->l('En la ventana de producto añadido, el carrito desplegable y la página del carrito sale el texto de abajo en vez del importe, y el total va sin transporte. En el checkout se ve el precio real.')),
+                    ['type' => 'text', 'lang' => true, 'label' => $this->l('Texto sin iniciar sesión'), 'name' => 'SHIP_TEXT_GUEST', 'desc' => $this->l('Vacío: «A determinar según destino».')],
+                    $this->sw('SHIP_HIDE_LOGGED', $this->l('Ocultar el transporte con sesión iniciada'), $this->l('Lo mismo, para clientes que han iniciado sesión.')),
+                    ['type' => 'text', 'lang' => true, 'label' => $this->l('Texto con sesión iniciada'), 'name' => 'SHIP_TEXT_LOGGED', 'desc' => $this->l('Vacío: «A determinar según destino».')],
+                    $this->sw('SKIP_CART', $this->l('Saltar la página del carrito'), $this->l('Ir al carrito lleva directo al checkout, y en el carrito desplegable queda solo «Tramitar pedido».')),
                     $this->select('TAX_DISPLAY', $this->l('Impuestos en el resumen'), [
                         'ps' => $this->l('Como PrestaShop (según «Mostrar impuestos» de la tienda)'),
                         'full' => $this->l('Desglose completo: base imponible, cada impuesto y total'),
@@ -312,7 +322,7 @@ class JcoAdmin
                     ['type' => 'color', 'label' => $this->l('Color principal'), 'name' => 'COLOR_ACCENT', 'desc' => $this->l('Botón «Pagar», opción elegida y detalles.')],
                     ['type' => 'color', 'label' => $this->l('Texto sobre el color principal'), 'name' => 'COLOR_ACCENT_TEXT'],
                     ['type' => 'color', 'label' => $this->l('Color del texto'), 'name' => 'COLOR_INK'],
-                    $this->sw('NATIVE_PARAM', $this->l('Permitir ?native=1'), $this->l('Abriendo la dirección del pedido de PrestaShop con ?native=1 se ve el checkout original (útil para comparar).')),
+                    $this->sw('NATIVE_PARAM', $this->l('Permitir ?native=1'), $this->l('Para pruebas: añadiendo ?native=1 a la dirección del pedido (o del carrito) se abre el checkout original de PrestaShop. Apagado, nadie puede saltarse este checkout.')),
                 ],
                 'submit' => ['title' => $this->l('Guardar'), 'name' => 'submitJco'],
             ];
@@ -389,7 +399,15 @@ class JcoAdmin
         $helper->submit_action = 'submitJco';
         $helper->currentIndex = $this->url(['jcotab' => $this->tab()], false);
         $helper->token = Tools::getAdminTokenLite('AdminModules');
-        $helper->tpl_vars = ['fields_value' => $values];
+        foreach (['SHIP_TEXT_GUEST', 'SHIP_TEXT_LOGGED'] as $k) {
+            $texts = JcoConfig::getJson($k);
+            foreach (Language::getLanguages(false) as $lang) {
+                $id = (int) $lang['id_lang'];
+                $values[$k][$id] = isset($texts[$id]) ? $texts[$id] : '';
+            }
+        }
+        $languages = method_exists($this->context->controller, 'getLanguages') ? $this->context->controller->getLanguages() : Language::getLanguages(false);
+        $helper->tpl_vars = ['fields_value' => $values, 'languages' => $languages, 'id_language' => (int) $this->context->language->id];
 
         return $helper->generateForm([['form' => $form]]);
     }

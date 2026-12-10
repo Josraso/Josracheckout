@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 — 2026-12-10
+- El transporte se puede ocultar por separado para clientes sin sesión y con sesión, cada uno con su texto (por idioma; vacío: «A determinar según destino»). Sale en la ventana de producto añadido, el carrito desplegable y la página del carrito, con cualquier importe, no solo cuando sale «Gratis». El total y los impuestos se muestran sin transporte. En el checkout se ve el precio real.
+- Sustituye a la opción «A calcular según destino» de la 1.10.0: si la tenías activada, pasa a «Ocultar el transporte sin iniciar sesión».
+- Explicaciones de la configuración más cortas.
+
 ## 1.10.0 — 2026-12-10
 - Nuevo (Configurar > General): **«A calcular según destino» en el transporte**. Mientras el carrito no tiene dirección de entrega, el transporte ya no sale como «Gratis» por haber un transportista gratuito en el país por defecto: sale «A calcular según destino» en la ventana de producto añadido, el carrito desplegable, la página del carrito y el checkout. Con dirección sale el precio real, y con un cupón de envío gratis sigue saliendo «Gratis». Hace lo mismo que ekpshippinglabel, que ya se puede desinstalar, y también funciona en PrestaShop 8 y 9.
 - Nuevo (Configurar > General): **Saltar la página del carrito**. Ir al carrito lleva directamente a la compra en un paso, y en el carrito desplegable desaparece el botón «Carrito» y queda solo el de tramitar pedido. Con el carrito vacío se sigue viendo la página del carrito. En el checkout se quita el enlace «editar carrito», porque las cantidades se cambian allí mismo.
