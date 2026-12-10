@@ -26,7 +26,7 @@ class Josracheckout extends Module
     {
         $this->name = 'josracheckout';
         $this->tab = 'checkout';
-        $this->version = '1.9.1';
+        $this->version = '1.10.0';
         $this->author = 'Josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -48,6 +48,7 @@ class Josracheckout extends Module
             && $this->registerHook('actionValidateCustomerAddressForm')
             && $this->registerHook('moduleRoutes')
             && $this->registerHook('actionObjectOrderAddBefore')
+            && $this->registerOwnHooks()
             && $this->getUpdater()->registerHooks();
     }
 
@@ -95,6 +96,84 @@ class Josracheckout extends Module
      * - «Crear cuenta» y las direcciones de «Mi cuenta», a las del módulo si están activadas
      *   (independientes de la compra en un paso).
      */
+    /** Hooks añadidos en versiones nuevas: se registran al instalar, al actualizar y al abrir la configuración */
+    public function registerOwnHooks()
+    {
+        $ok = true;
+        foreach (['actionPresentCart', 'actionFrontControllerSetMedia'] as $hook) {
+            if (!$this->isRegisteredInHook($hook)) {
+                $ok = $this->registerHook($hook) && $ok;
+            }
+        }
+
+        return $ok;
+    }
+
+    /**
+     * «A calcular según destino»: mientras el carrito no tiene dirección de entrega, el transporte a 0 no se
+     * enseña como «Gratis» (PrestaShop lo calcula con el país por defecto). Solo cambia el texto.
+     * En 1.7 el carrito presentado es un array; en 8 y 9, un CartLazyArray, que solo deja cambiar
+     * 'subtotals' forzando offsetSet.
+     */
+    public function hookActionPresentCart($params)
+    {
+        if (!JcoConfig::get('SHIPPING_PENDING') || !isset($params['presentedCart'])) {
+            return;
+        }
+        try {
+            $presented = &$params['presentedCart'];
+            if (!is_array($presented) && !($presented instanceof ArrayAccess)) {
+                return;
+            }
+            if (!empty($presented['is_virtual']) || !empty($presented['id_address_delivery'])) {
+                return;
+            }
+            $subtotals = isset($presented['subtotals']) ? $presented['subtotals'] : null;
+            if (!is_array($subtotals) || empty($subtotals['shipping']) || !is_array($subtotals['shipping'])) {
+                return;
+            }
+            if (isset($subtotals['shipping']['amount']) && (float) $subtotals['shipping']['amount'] != 0) {
+                return;
+            }
+            // cupón de envío gratis de verdad (sin limitar transportista): «Gratis» es correcto
+            $cart = isset($params['cart']) && $params['cart'] instanceof Cart ? $params['cart'] : $this->context->cart;
+            if (Validate::isLoadedObject($cart)) {
+                foreach ((array) $cart->getCartRules() as $rule) {
+                    if (!empty($rule['free_shipping']) && empty($rule['carrier_restriction'])) {
+                        return;
+                    }
+                }
+            }
+            $subtotals['shipping']['value'] = $this->l('A calcular según destino');
+            if (is_array($presented)) {
+                $presented['subtotals'] = $subtotals;
+            } elseif (method_exists($presented, 'offsetSet')) {
+                $presented->offsetSet('subtotals', $subtotals, true);
+            }
+        } catch (Exception $e) {
+            // nunca romper el carrito por un texto
+        } catch (Error $e) {
+        }
+    }
+
+    /** «Saltar la página del carrito»: script que quita el botón «Carrito» del carrito desplegable */
+    public function hookActionFrontControllerSetMedia($params)
+    {
+        if (!JcoConfig::get('SKIP_CART') || !self::isActive() || !isset($this->context->controller)) {
+            return;
+        }
+        $c = $this->context->controller;
+        if (!method_exists($c, 'registerJavascript')) {
+            return;
+        }
+        $link = $this->context->link;
+        Media::addJsDef(['jcoSkipCart' => [
+            'cart' => $link->getPageLink('cart', true),
+            'order' => [$link->getPageLink('order', true), $link->getModuleLink($this->name, 'checkout', [], true)],
+        ]]);
+        $c->registerJavascript('jco-skipcart', 'modules/' . $this->name . '/views/js/skipcart.js', ['position' => 'bottom', 'priority' => 200]);
+    }
+
     public function hookActionDispatcher($params)
     {
         if (empty($params['controller_class']) || !Module::isEnabled($this->name)) {
@@ -108,6 +187,16 @@ class Josracheckout extends Module
             if (!self::isActive() || (JcoConfig::get('NATIVE_PARAM') && Tools::getIsset('native')) || Tools::getValue('ajax')) {
                 return;
             }
+            Tools::redirect($this->context->link->getModuleLink($this->name, 'checkout'));
+        }
+
+        // «Saltar la página del carrito»: abrir el carrito (no añadir, cambiar ni quitar) lleva a la compra en un paso
+        if ($class === 'CartController' && JcoConfig::get('SKIP_CART') && self::isActive()
+            && $_SERVER['REQUEST_METHOD'] === 'GET'
+            && !Tools::getValue('ajax') && !Tools::getIsset('add') && !Tools::getIsset('update') && !Tools::getIsset('delete')
+            && in_array((string) Tools::getValue('action', 'show'), ['', 'show'], true)
+            && !(JcoConfig::get('NATIVE_PARAM') && Tools::getIsset('native'))
+            && Validate::isLoadedObject($this->context->cart) && $this->context->cart->nbProducts()) {
             Tools::redirect($this->context->link->getModuleLink($this->name, 'checkout'));
         }
 
@@ -241,6 +330,7 @@ class Josracheckout extends Module
         if (!$this->isRegisteredInHook('actionValidateCustomerAddressForm')) {
             $this->registerHook('actionValidateCustomerAddressForm');
         }
+        $this->registerOwnHooks();
 
         $admin = new JcoAdmin($this);
         $formularios = $admin->run();

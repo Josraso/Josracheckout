@@ -29,6 +29,8 @@ class JcoConfig
             'SHOW_MESSAGE' => 1,
             'WEIGHT_LINE' => 0,
             'WEIGHT_TOTAL' => 0,
+            'SHIPPING_PENDING' => 0,
+            'SKIP_CART' => 0,
             'UNAVAILABLE' => 'show',
             'PHOTON' => 0,
             'PHOTON_COUNTRIES' => '[]',

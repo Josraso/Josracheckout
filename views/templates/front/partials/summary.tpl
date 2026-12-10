@@ -6,7 +6,7 @@
 {assign var=jw value=$s.weight}
 <div class="jco-sum-head">
   <h2 class="jco-h jco-h--plain">{l s='Tu pedido' mod='josracheckout'}</h2>
-  <span class="jco-h__aside">{$cart.summary_string} · <a href="{$jco.cart_url}" class="jco-link">{l s='editar carrito' mod='josracheckout'}</a></span>
+  <span class="jco-h__aside">{$cart.summary_string}{if !$jco.skip_cart} · <a href="{$jco.cart_url}" class="jco-link">{l s='editar carrito' mod='josracheckout'}</a>{/if}</span>
 </div>
 {$s.hook_top nofilter}
 {foreach from=$s.errors item=e}<p class="jco-warn">{$e}</p>{/foreach}

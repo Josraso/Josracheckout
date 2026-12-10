@@ -137,7 +137,7 @@ class JcoAdmin
                 JcoConfig::set('GUEST_DEFAULT', Tools::getValue('GUEST_DEFAULT') === 'account' ? 'account' : 'guest');
                 $td = (string) Tools::getValue('TAX_DISPLAY');
                 JcoConfig::set('TAX_DISPLAY', in_array($td, ['ps', 'full', 'none'], true) ? $td : 'ps');
-                foreach (['FREEBAR', 'REMEMBER', 'SHOW_GIFTWRAP', 'SHOW_MESSAGE', 'WEIGHT_LINE', 'WEIGHT_TOTAL', 'NATIVE_PARAM'] as $k) {
+                foreach (['FREEBAR', 'REMEMBER', 'SHOW_GIFTWRAP', 'SHOW_MESSAGE', 'WEIGHT_LINE', 'WEIGHT_TOTAL', 'SHIPPING_PENDING', 'SKIP_CART', 'NATIVE_PARAM'] as $k) {
                     JcoConfig::set($k, (int) (bool) Tools::getValue($k));
                 }
                 foreach (['COLOR_ACCENT', 'COLOR_ACCENT_TEXT', 'COLOR_INK'] as $k) {
@@ -302,6 +302,8 @@ class JcoAdmin
                     $this->sw('SHOW_MESSAGE', $this->l('Mostrar comentario del pedido')),
                     $this->sw('WEIGHT_LINE', $this->l('Peso en cada producto'), $this->l('En «Tu pedido», debajo de cada producto: el peso de la línea (y el de cada unidad si lleva más de una). Los productos sin peso no muestran nada.')),
                     $this->sw('WEIGHT_TOTAL', $this->l('Peso total del pedido'), sprintf($this->l('Una línea «Peso total» encima del total. Se usa el peso de cada producto y combinación, en la unidad de la tienda (%s).'), (string) Configuration::get('PS_WEIGHT_UNIT'))),
+                    $this->sw('SHIPPING_PENDING', $this->l('«A calcular según destino» en el transporte'), $this->l('Mientras el carrito no tiene dirección de entrega, PrestaShop pone el transporte como «Gratis» si en el país por defecto hay un transportista gratuito. Con esto sale «A calcular según destino» en la ventana de producto añadido, el carrito desplegable, la página del carrito y el checkout. En cuanto hay dirección, sale el precio real. Si hay un cupón de envío gratis, sigue saliendo «Gratis». Solo cambia el texto, no los importes. Funciona aunque la compra en un paso esté desactivada.')),
+                    $this->sw('SKIP_CART', $this->l('Saltar la página del carrito'), $this->l('Ir al carrito lleva directamente a la compra en un paso (allí se cambian cantidades y se quitan productos). En el carrito desplegable se quita el botón «Carrito» y queda solo el de tramitar pedido. Con el carrito vacío se sigue viendo la página del carrito de PrestaShop.')),
                     $this->select('TAX_DISPLAY', $this->l('Impuestos en el resumen'), [
                         'ps' => $this->l('Como PrestaShop (según «Mostrar impuestos» de la tienda)'),
                         'full' => $this->l('Desglose completo: base imponible, cada impuesto y total'),

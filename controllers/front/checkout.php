@@ -998,6 +998,7 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
                     'ink' => JcoConfig::get('COLOR_INK'),
                 ],
                 'cart_url' => $this->context->link->getPageLink('cart', null, null, ['action' => 'show']),
+                'skip_cart' => (bool) JcoConfig::get('SKIP_CART'),
             ],
         ];
         $vars['jco']['customer'] = $this->customerVars($posted);

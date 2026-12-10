@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0 — 2026-12-10
+- Nuevo (Configurar > General): **«A calcular según destino» en el transporte**. Mientras el carrito no tiene dirección de entrega, el transporte ya no sale como «Gratis» por haber un transportista gratuito en el país por defecto: sale «A calcular según destino» en la ventana de producto añadido, el carrito desplegable, la página del carrito y el checkout. Con dirección sale el precio real, y con un cupón de envío gratis sigue saliendo «Gratis». Hace lo mismo que ekpshippinglabel, que ya se puede desinstalar, y también funciona en PrestaShop 8 y 9.
+- Nuevo (Configurar > General): **Saltar la página del carrito**. Ir al carrito lleva directamente a la compra en un paso, y en el carrito desplegable desaparece el botón «Carrito» y queda solo el de tramitar pedido. Con el carrito vacío se sigue viendo la página del carrito. En el checkout se quita el enlace «editar carrito», porque las cantidades se cambian allí mismo.
+- Las dos opciones vienen apagadas.
+
 ## 1.9.1 — 2026-12-07
 - PayPal (módulo oficial) ya sale como forma de pago. PayPal no ofrece nada hasta que el cliente existe, y en este checkout el cliente se crea al pulsar «Pagar»: ahora sale «Pagar con PayPal» desde el principio y, al pagar, se cambia sola por la opción de verdad de PayPal. Solo sale si PayPal está permitido para la moneda, el país, el grupo y el transportista en Pago > Preferencias.
 - PayPal tiene que estar en modo «Redirección». En «En contexto» (ventana emergente) no funciona fuera del checkout normal; la pestaña Pago lo avisa.
