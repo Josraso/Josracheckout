@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.2 — 2026-12-11
+- Arreglado: en «Crear cuenta», en algunas tiendas salía «Error de conexión» aunque la cuenta sí se creaba. Pasaba cuando otro módulo escribía algo, redirigía o fallaba justo al crear el cliente. Ahora, si la cuenta está creada, el cliente sigue adelante (a completar la dirección si faltaba, o adonde iba), y lo que hizo el otro módulo queda en Parámetros avanzados > Registros con su nombre y archivo.
+- Lo mismo en las direcciones de «Mi cuenta».
+
 ## 1.11.1 — 2026-12-10
 - Arreglado: la configuración daba error al abrirse («Cannot assign an empty string to a string offset») por los textos del transporte.
 

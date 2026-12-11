@@ -39,7 +39,11 @@
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
       body: b.toString()
-    }).then(function (r) { return r.json(); }).then(function (r) {
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        try { return JSON.parse(t); } catch (e) { var err = new Error('notjson'); err.notJson = true; throw err; }
+      });
+    }).then(function (r) {
       if (r && r.token) { cfg.token = r.token; }
       if (r && r.reload) { window.location.reload(); }
       return r;
@@ -189,7 +193,10 @@
       if (btn) { btn.classList.remove('is-busy'); btn.disabled = false; if (!r || !r.html) { btn.textContent = label; } }
       if (r && r.captchaReset && captchaId !== undefined) { try { window.turnstile.reset(captchaId); } catch (e) { /* nada */ } }
       showErrors((r && r.fieldErrors) || {}, (r && r.errors) || [], r && r.labels);
-    }).catch(function () {
+    }).catch(function (e) {
+      // la tienda ha respondido algo que no es del módulo: se recarga para ver cómo ha quedado (si la cuenta
+      // ya está creada, la página lleva a completar la dirección o adonde iba)
+      if (e && e.notJson) { window.location.reload(); return; }
       busy = false;
       if (btn) { btn.classList.remove('is-busy'); btn.disabled = false; btn.textContent = label; }
       showErrors({}, [txt.network]);

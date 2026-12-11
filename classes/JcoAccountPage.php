@@ -143,7 +143,101 @@ abstract class JcoAccountPage extends JosracheckoutCheckoutModuleFrontController
     /*  Peticiones de la página (repintar, comprobar, guardar)             */
     /* ------------------------------------------------------------------ */
 
+    /** Respuesta JSON ya enviada (para saber si la petición ha terminado bien) */
+    protected $jcoResponded = false;
+
+    /** Nivel de búferes de salida al empezar la petición */
+    protected $jcoObLevel = 0;
+
+    /**
+     * Siempre JSON: lo que otros módulos escriban por pantalla durante el alta (avisos de PHP, HTML…) se descarta
+     * y queda en Registros. Sin esto, el navegador recibía una respuesta que no entendía y salía
+     * «Error de conexión» aunque la cuenta sí se había creado.
+     */
+    protected function respond(array $data)
+    {
+        $this->jcoResponded = true;
+        $stray = '';
+        while (ob_get_level() > $this->jcoObLevel) {
+            $stray .= (string) ob_get_clean();
+        }
+        if (trim($stray) !== '') {
+            $this->jcoLog('salida inesperada de otro módulo, descartada: ' . preg_replace('/\s+/', ' ', strip_tags($stray)));
+        }
+        parent::respond($data);
+    }
+
+    protected function jcoLog($msg)
+    {
+        try {
+            PrestaShopLogger::addLog(Tools::substr('josracheckout [' . $this->mode() . '] ' . $msg, 0, 2000), 3, null, 'Customer', (int) $this->context->customer->id, true);
+        } catch (Exception $e) {
+            // sin registro
+        }
+    }
+
+    /**
+     * Si la petición se corta sin responder (error fatal de PHP, o un módulo que redirige o hace exit al crear
+     * el cliente), se responde igualmente en JSON: si la cuenta ya existe, se sigue adelante como si nada
+     * (a completar la dirección si falta, o adonde iba); si no, se dice qué ha pasado.
+     */
+    public function jcoShutdown()
+    {
+        if ($this->jcoResponded) {
+            return;
+        }
+        $err = error_get_last();
+        $fatal = $err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true);
+        $this->jcoLog($fatal
+            ? 'error fatal: ' . $err['message'] . ' en ' . $err['file'] . ':' . $err['line']
+            : 'la petición la ha cortado otro módulo (redirección o exit) sin terminar');
+        if (!headers_sent()) {
+            header_remove('Location');
+            if (function_exists('http_response_code')) {
+                http_response_code(200);
+            }
+        }
+        try {
+            $this->respond($this->afterCut());
+        } catch (Exception $e) {
+        } catch (Error $e) {
+        }
+    }
+
+    /** Qué responder si la petición se ha cortado o ha fallado a medias */
+    protected function afterCut()
+    {
+        $c = $this->context->customer;
+        if ($c && $c->id && $c->isLogged() && !$c->is_guest) {
+            if ($this->mode() === 'register' && !Customer::getAddressesTotalById((int) $c->id)) {
+                $back = (string) Tools::getValue('back');
+
+                return ['ok' => true, 'redirect' => $this->context->link->getModuleLink('josracheckout', 'registro', $back !== '' ? ['back' => $back] : [], true)];
+            }
+
+            return ['ok' => true, 'redirect' => $this->backUrl($this->context->link->getPageLink($this->mode() === 'register' ? 'my-account' : 'addresses', true))];
+        }
+
+        return ['ok' => false, 'errors' => [$this->module->l('No se ha podido terminar por un fallo de la tienda (queda anotado en Registros). Recarga la página e inténtalo de nuevo.', 'JcoAccountPage')]];
+    }
+
     protected function accountAjax($action)
+    {
+        $this->jcoObLevel = ob_get_level();
+        ob_start();
+        register_shutdown_function([$this, 'jcoShutdown']);
+        try {
+            $this->accountAjaxRun($action);
+        } catch (Exception $e) {
+            $this->jcoLog('excepción: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+            $this->respond($this->afterCut());
+        } catch (Error $e) {
+            $this->jcoLog('error: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+            $this->respond($this->afterCut());
+        }
+    }
+
+    protected function accountAjaxRun($action)
     {
         if (Tools::getValue('token') !== Tools::getToken(false)) {
             $this->respond(['ok' => false, 'reload' => true, 'errors' => [$this->module->l('La sesión ha caducado. Recarga la página.', 'JcoAccountPage')]]);

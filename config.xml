@@ -2,7 +2,7 @@
 <module>
     <name>josracheckout</name>
     <displayName><![CDATA[Josra - Compra en un paso]]></displayName>
-    <version><![CDATA[1.11.1]]></version>
+    <version><![CDATA[1.11.2]]></version>
     <description><![CDATA[Checkout en una sola p&aacute;gina, compatible con los m&oacute;dulos de transporte, pago y validaci&oacute;n.]]></description>
     <author><![CDATA[Josra]]></author>
     <tab><![CDATA[checkout]]></tab>
