@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.11.3 — 2026-12-21
+- Las formas de pago se filtran por el país de la dirección de impuestos de la tienda (normalmente la de factura), como en el checkout de PrestaShop. Antes se usaba siempre la de entrega: un cliente con factura en España y entrega en Alemania veía los pagos permitidos para Alemania.
+
 ## 1.11.2 — 2026-12-11
 - Arreglado: en «Crear cuenta», en algunas tiendas salía «Error de conexión» aunque la cuenta sí se creaba. Pasaba cuando otro módulo escribía algo, redirigía o fallaba justo al crear el cliente. Ahora, si la cuenta está creada, el cliente sigue adelante (a completar la dirección si faltaba, o adonde iba), y lo que hizo el otro módulo queda en Parámetros avanzados > Registros con su nombre y archivo.
 - Lo mismo en las direcciones de «Mi cuenta».

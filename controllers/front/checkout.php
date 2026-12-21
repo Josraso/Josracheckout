@@ -415,9 +415,19 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
     }
 
     /** País del contexto = el de la dirección de entrega (pagos e impuestos dependen de él) */
+    /**
+     * País del contexto (el que usa PrestaShop para filtrar los pagos por país) con la dirección de impuestos de la
+     * tienda (PS_TAX_ADDRESS_TYPE: factura o entrega), igual que el checkout de PrestaShop. Si esa dirección aún
+     * no está, se usa la de entrega.
+     */
     protected function syncCountry()
     {
-        $id = (int) $this->context->cart->id_address_delivery;
+        $cart = $this->context->cart;
+        $type = (string) Configuration::get('PS_TAX_ADDRESS_TYPE');
+        $id = $type && isset($cart->{$type}) ? (int) $cart->{$type} : 0;
+        if (!$id) {
+            $id = (int) $cart->id_address_delivery;
+        }
         if ($id) {
             $info = Address::getCountryAndState($id);
             if (!empty($info['id_country'])) {
