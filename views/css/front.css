@@ -94,6 +94,9 @@
 .jco-opt__p { font-weight: 800; font-size: 14px; white-space: nowrap; }
 .jco-opt__p.is-free { color: var(--jco-ok); }
 .jco-opt.is-off { opacity: .55; background: var(--jco-soft); }
+.jco-opt[hidden], .jco-paymore[hidden] { display: none !important; }
+.jco-paymore { display: block; width: 100%; margin: 2px 0 10px; padding: 11px 14px; border: 1.5px dashed var(--jco-line); border-radius: 12px; background: #fff; color: var(--jco-ink); font: inherit; font-weight: 600; font-size: 13.5px; text-align: center; cursor: pointer; }
+.jco-paymore:hover { border-color: var(--jco-ink); }
 .jco-opt.is-off .jco-opt__row { cursor: not-allowed; }
 .jco-logo, .jco-paylogo { flex: 0 0 auto; display: flex; align-items: center; }
 .jco-logo img { max-width: 46px; max-height: 32px; border-radius: 6px; }

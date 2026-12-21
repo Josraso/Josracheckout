@@ -17,6 +17,11 @@
         });
       }
     });
+    // pestaña Pago: «Orden para» cambia a la zona elegida
+    $(document).on('change', '[data-jco-pzone]', function () {
+      var url = $(this).find('option:selected').attr('data-url');
+      if (url) { window.location.href = url; }
+    });
     $(document).on('click', '.jco-lang-switch', function (e) {
       e.preventDefault();
       var id = $(this).data('lang');

@@ -49,6 +49,10 @@ class JcoConfig
             'CARRIER_DEFAULT' => 'ps',
             'TAX_DISPLAY' => 'ps',
             'PAYMENT_DEFAULT' => '',
+            // orden y pago marcado propios por zona: {id_zone: {order: [...], default: '...'}}
+            'PAYMENT_ZONES' => '{}',
+            // formas de pago visibles de entrada (0 = todas); el resto, en «Ver más formas de pago»
+            'PAYMENT_VISIBLE' => 0,
             'CCF_AUTOHIDE' => 1,
             'PAYMENT_LOGOS' => '{}',
             'PAYMENT_SEEN' => '{}',

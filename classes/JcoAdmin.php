@@ -209,8 +209,25 @@ class JcoAdmin
                 $order = array_values(array_filter(array_map(function ($m) {
                     return preg_replace('/[^a-zA-Z0-9_\-]/', '', $m);
                 }, explode(',', (string) Tools::getValue('payment_order')))));
-                JcoConfig::setJson('PAYMENT_ORDER', $order);
-                JcoConfig::set('PAYMENT_DEFAULT', preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) Tools::getValue('PAYMENT_DEFAULT')));
+                $def = preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) Tools::getValue('PAYMENT_DEFAULT'));
+                $pz = $this->paymentZoneParam();
+                if ($pz) {
+                    // orden propio de una zona; «Usar el orden general» lo quita
+                    $zones = JcoConfig::getJson('PAYMENT_ZONES');
+                    if (Tools::getValue('submitJco') === 'pzone_reset') {
+                        unset($zones[$pz]);
+                    } elseif (!isset($zones[$pz]) && $this->effectivePaymentOrder($order) === $this->effectivePaymentOrder(JcoConfig::getJson('PAYMENT_ORDER'))
+                        && $def === (string) JcoConfig::get('PAYMENT_DEFAULT')) {
+                        // igual que el general (p. ej. solo se ha subido un logo): sigue usando el general
+                    } else {
+                        $zones[$pz] = ['order' => $order, 'default' => $def];
+                    }
+                    JcoConfig::setJson('PAYMENT_ZONES', $zones);
+                } else {
+                    JcoConfig::setJson('PAYMENT_ORDER', $order);
+                    JcoConfig::set('PAYMENT_DEFAULT', $def);
+                }
+                JcoConfig::set('PAYMENT_VISIBLE', max(0, min(20, (int) Tools::getValue('PAYMENT_VISIBLE'))));
                 JcoConfig::set('CCF_AUTOHIDE', (int) (bool) Tools::getValue('CCF_AUTOHIDE'));
                 $errors = array_merge($errors, $this->savePaymentLogos());
                 break;
@@ -420,7 +437,9 @@ class JcoAdmin
 
     protected function fetch($tpl, array $vars)
     {
-        $vars['jco_action'] = $this->url(['jcotab' => $this->tab()]);
+        if (!isset($vars['jco_action'])) {
+            $vars['jco_action'] = $this->url(['jcotab' => $this->tab()]);
+        }
         $this->context->smarty->assign($vars);
 
         return $this->context->smarty->fetch($this->module->getLocalPath() . 'views/templates/admin/' . $tpl);
@@ -534,9 +553,25 @@ class JcoAdmin
             return $a['sort'] === $b['sort'] ? strcmp($a['key'], $b['key']) : $a['sort'] - $b['sort'];
         });
 
+        // zona que se está editando (0 = orden general)
+        $pz = $this->paymentZoneParam();
+        $zonesCfg = JcoConfig::getJson('PAYMENT_ZONES');
+        $own = $pz && isset($zonesCfg[$pz]);
+        $zones = [['id' => 0, 'name' => $this->l('General (todas las zonas sin orden propio)'), 'own' => false,
+            'url' => $this->url(['jcotab' => 'payments'])]];
+        foreach (Zone::getZones(true) as $z) {
+            $zones[] = ['id' => (int) $z['id_zone'], 'name' => $z['name'], 'own' => isset($zonesCfg[(int) $z['id_zone']]),
+                'url' => $this->url(['jcotab' => 'payments', 'pzone' => (int) $z['id_zone']])];
+        }
+
         return $this->fetch('payments.tpl', [
-            'jco_items' => $this->ordered($mods, JcoConfig::getJson('PAYMENT_ORDER')),
-            'jco_default' => (string) JcoConfig::get('PAYMENT_DEFAULT'),
+            'jco_action' => $this->url(['jcotab' => 'payments'] + ($pz ? ['pzone' => $pz] : [])),
+            'jco_items' => $this->ordered($mods, $own && isset($zonesCfg[$pz]['order']) ? (array) $zonesCfg[$pz]['order'] : JcoConfig::getJson('PAYMENT_ORDER')),
+            'jco_default' => $own ? (string) $zonesCfg[$pz]['default'] : (string) JcoConfig::get('PAYMENT_DEFAULT'),
+            'jco_pzone' => $pz,
+            'jco_pzone_own' => $own,
+            'jco_zones' => $zones,
+            'jco_pay_visible' => (int) JcoConfig::get('PAYMENT_VISIBLE'),
             'jco_pay_options' => $options,
             // PayPal oficial en modo «En contexto»: su opción no lleva dirección de pago y en esta página no se puede pagar
             'jco_paypal_ctx' => Module::isEnabled('paypal') && (int) Configuration::get('PAYPAL_EXPRESS_CHECKOUT_IN_CONTEXT'),
@@ -547,6 +582,29 @@ class JcoAdmin
                 'since' => JosraCcfStatus::downSince() ? date('d/m/Y H:i', JosraCcfStatus::downSince()) : '',
             ],
         ]);
+    }
+
+    /** Orden completo de los módulos de pago instalados según una lista guardada (para comparar órdenes) */
+    protected function effectivePaymentOrder(array $order)
+    {
+        $mods = [];
+        foreach (PaymentModule::getInstalledPaymentModules() as $m) {
+            $mods[$m['name']] = $m['name'];
+        }
+
+        return array_values($this->ordered($mods, $order));
+    }
+
+    /** Zona elegida en «Orden para» de la pestaña Pago (0 = general o zona que no existe) */
+    protected function paymentZoneParam()
+    {
+        $id = (int) Tools::getValue('pzone');
+        if ($id <= 0) {
+            return 0;
+        }
+        $zone = new Zone($id);
+
+        return Validate::isLoadedObject($zone) ? $id : 0;
     }
 
     protected function logoDir()
