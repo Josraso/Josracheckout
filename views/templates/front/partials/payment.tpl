@@ -8,9 +8,9 @@
   {if $p.is_free}
     <p class="jco-sub">{l s='Este pedido no necesita pago.' mod='josracheckout'}</p>
   {/if}
-  <div class="payment-options" data-jco-payments {if $p.is_free}hidden{/if}>
+  <div class="payment-options" data-jco-payments data-jco-pay-default="{$p.default|escape:'html':'UTF-8'}" {if $p.is_free}hidden{/if}>
     {foreach from=$p.options item=option}
-      <div class="jco-opt jco-opt--pay" data-jco-pay-option="{$option.id}">
+      <div class="jco-opt jco-opt--pay{if !empty($option.jco_more)} jco-opt--more{/if}" data-jco-pay-option="{$option.id}"{if !empty($option.jco_more)} hidden{/if}>
         <div id="{$option.id}-container" class="payment-option">
           <label class="jco-opt__row" for="{$option.id}">
             <input class="ps-shown-by-js{if $option.binary} binary{/if}" id="{$option.id}" data-module-name="{$option.module_name}" data-jco-key="{if isset($option.jco_key)}{$option.jco_key|escape:'html':'UTF-8'}{/if}"{if !empty($option.jco_pending)} data-jco-pending="1"{/if} name="payment-option" type="radio" required
@@ -41,6 +41,9 @@
     {foreachelse}
       <p class="jco-warn">{l s='No hay ningún método de pago disponible para este pedido.' mod='josracheckout'}</p>
     {/foreach}
+    {if $p.more}
+      <button type="button" class="jco-paymore" data-jco-pay-more>{l s='Ver más formas de pago (%d)' sprintf=[$p.more] mod='josracheckout'}</button>
+    {/if}
   </div>
   {$p.hook_binaries nofilter}
 </div>

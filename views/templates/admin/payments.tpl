@@ -4,6 +4,24 @@
 <form method="post" action="{$jco_action|escape:'html':'UTF-8'}" class="form-horizontal" enctype="multipart/form-data">
   <div class="panel">
     <div class="panel-heading"><i class="icon-credit-card"></i> {l s='Pago' mod='josracheckout'}</div>
+    <div class="form-group">
+      <label class="control-label col-lg-4">{l s='Orden para' mod='josracheckout'}</label>
+      <div class="col-lg-5">
+        <select class="form-control" data-jco-pzone>
+          {foreach from=$jco_zones item=z}
+            <option value="{$z.id|intval}" data-url="{$z.url|escape:'html':'UTF-8'}" {if $z.id == $jco_pzone}selected{/if}>{$z.name|escape:'html':'UTF-8'}{if $z.own} · {l s='orden propio' mod='josracheckout'}{/if}</option>
+          {/foreach}
+        </select>
+        <p class="help-block">{l s='Cada zona puede tener su orden y su pago marcado al entrar. Las zonas sin orden propio usan el general. La zona sale de la dirección con la que se calculan los impuestos (la de factura, normalmente), con su provincia: Baleares o Canarias cuentan aunque el país sea España.' mod='josracheckout'}</p>
+      </div>
+    </div>
+    {if $jco_pzone}
+      {if $jco_pzone_own}
+        <div class="alert alert-info">{l s='Esta zona tiene su propio orden.' mod='josracheckout'} <button type="submit" name="submitJco" value="pzone_reset" class="btn btn-default btn-sm" style="margin-left:8px">{l s='Usar el orden general' mod='josracheckout'}</button></div>
+      {else}
+        <div class="alert alert-info">{l s='Esta zona usa ahora el orden general. Si cambias aquí el orden o el pago marcado y guardas, pasa a tener el suyo.' mod='josracheckout'}</div>
+      {/if}
+    {/if}
     <p class="help-block">{l s='Arrastra para ordenar los módulos de pago. Si un módulo ofrece varias opciones (p. ej. tarjeta y Bizum), salen juntas en su orden.' mod='josracheckout'}</p>
     <input type="hidden" name="payment_order" class="jco-order" value="">
     <table class="table jco-sortable-table">
@@ -25,6 +43,13 @@
           {/foreach}
         </select>
         <p class="help-block">{l s='Si ese módulo no se ofrece para el pedido (por importe, país...), se marca el primero. Si tiene varias opciones (tarjeta y Bizum), se marca la primera.' mod='josracheckout'}</p>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:15px">
+      <label class="control-label col-lg-4">{l s='Formas de pago visibles de entrada' mod='josracheckout'}</label>
+      <div class="col-lg-5">
+        <input type="number" name="PAYMENT_VISIBLE" min="0" max="20" step="1" class="form-control fixed-width-sm" value="{$jco_pay_visible|intval}">
+        <p class="help-block">{l s='Las primeras según el orden se ven siempre; el resto queda en «Ver más formas de pago». Si solo sobraría una, se ven todas. 0: se ven todas. Vale para todas las zonas.' mod='josracheckout'}</p>
       </div>
     </div>
     <div class="form-group" style="margin-top:15px">

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 — 2026-12-21
+- Nuevo (Configurar > Pago): **orden de los pagos por zona**. Con «Orden para» eliges una zona (península, Baleares, Canarias, Europa…) y le pones su propio orden y su pago marcado al entrar. Las zonas sin orden propio siguen el general, y «Usar el orden general» quita el de una zona. En el desplegable se ve qué zonas tienen orden propio.
+- La zona sale de la misma dirección con la que se filtran los pagos (la de impuestos, normalmente la de factura), con su provincia: Baleares o Canarias cuentan aunque el país sea España. Al cambiar de dirección en el checkout, el orden y el pago marcado cambian solos.
+- Nuevo: **«Formas de pago visibles de entrada»**. Se ven las primeras según el orden y el resto queda en «Ver más formas de pago (N)». Si solo sobraría una, se ven todas, y si la forma de pago marcada está entre las plegadas, se despliegan solas. Con 0 (lo que viene) se ven todas, como hasta ahora.
+
 ## 1.11.3 — 2026-12-21
 - Las formas de pago se filtran por el país de la dirección de impuestos de la tienda (normalmente la de factura), como en el checkout de PrestaShop. Antes se usaba siempre la de entrega: un cliente con factura en España y entrega en Alemania veía los pagos permitidos para Alemania.
 

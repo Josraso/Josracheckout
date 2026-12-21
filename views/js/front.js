@@ -164,6 +164,7 @@
     if (names.indexOf('payment') !== -1 && !busyPay) { payAllowed = false; }
     restoreChecks();
     paymentDefault();
+    payMoreSync();
     paymentUi();
     deliveryUi();
     mbar();
@@ -795,11 +796,27 @@
 
   /* ---------------- medio de pago marcado al entrar (configurable) ---------------- */
   function paymentDefault() {
-    var d = cfg.paymentDefault;
+    // el de la zona del cliente viene en el bloque de pagos (cambia al cambiar de dirección); si no, el general
+    var holder = qs('[data-jco-payments]');
+    var d = holder && holder.hasAttribute('data-jco-pay-default') ? holder.getAttribute('data-jco-pay-default') : cfg.paymentDefault;
     if (!d || qs('input[name="payment-option"]:checked')) { return; }
     var el = d === '__first' ? null : qs('input[name="payment-option"][data-module-name="' + d.replace(/"/g, '') + '"]');
     if (!el) { el = qs('input[name="payment-option"]'); }
     if (el) { el.checked = true; }
+  }
+
+  /* ---------------- «Ver más formas de pago» ---------------- */
+  // una vez abierto se queda abierto aunque se repinten los pagos (cambio de dirección, transporte...)
+  var payMoreOpen = false;
+  function payMore() {
+    payMoreOpen = true;
+    qsa('.jco-opt--more').forEach(function (o) { o.hidden = false; });
+    qsa('[data-jco-pay-more]').forEach(function (b) { b.hidden = true; });
+  }
+  function payMoreSync() {
+    var sel = qs('input[name="payment-option"]:checked');
+    // también si la marcada (la de antes o la predeterminada) está entre las plegadas
+    if (payMoreOpen || (sel && sel.closest('.jco-opt--more'))) { payMore(); }
   }
 
   /* ---------------- barra del móvil ---------------- */
@@ -1259,6 +1276,12 @@
     var t = e.target.closest ? e.target.closest('button, a') : null;
     if (!t || !root.contains(t)) { return; }
 
+    if (t.hasAttribute('data-jco-pay-more')) {
+      e.preventDefault();
+      payMore();
+      return;
+    }
+
     // enlaces de condiciones, privacidad, newsletter... dentro de casillas: en ventana
     if (t.tagName === 'A' && t.getAttribute('href') && t.getAttribute('href').charAt(0) !== '#'
         && (t.closest('#conditions-to-approve') || t.closest('.jco-check') || t.closest('.jco-help') || t.closest('.jco-hook'))) {
@@ -1408,6 +1431,7 @@
   initPhoton();
   deliveryUi();
   paymentDefault();
+  payMoreSync();
   paymentUi();
   mbar();
   renderCaptchas();

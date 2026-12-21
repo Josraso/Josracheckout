@@ -1562,7 +1562,10 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         if (!$isFree) {
             $options = $this->addPendingCustomerOptions((array) $options);
         }
-        $order = $this->orderIndex('PAYMENT_ORDER');
+        // orden y pago marcado: los de la zona del cliente si tiene propios, si no los generales
+        $zoneCfg = $this->paymentZoneConfig();
+        $order = $zoneCfg ? array_flip(array_map('strval', (array) $zoneCfg['order'])) : $this->orderIndex('PAYMENT_ORDER');
+        $default = $zoneCfg ? (string) $zoneCfg['default'] : (string) JcoConfig::get('PAYMENT_DEFAULT');
         $groups = [];
         $i = 0;
         foreach ((array) $options as $module => $moduleOptions) {
@@ -1598,16 +1601,52 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         if ($seenChanged) {
             JcoConfig::setJson('PAYMENT_SEEN', $seen);
         }
+        // «Ver más formas de pago»: las primeras N se ven, el resto se pliega (si solo sobraría una, se ven todas)
+        $visible = (int) JcoConfig::get('PAYMENT_VISIBLE');
+        $more = 0;
+        if (!$isFree && $visible > 0 && count($flat) - $visible >= 2) {
+            $more = count($flat) - $visible;
+            foreach ($flat as $i => &$opt) {
+                $opt['jco_more'] = $i >= $visible;
+            }
+            unset($opt);
+        }
         $conditions = (new ConditionsToApproveFinder($this->context, $this->getTranslator()))->getConditionsToApproveForTemplate();
 
         return [
             'is_free' => $isFree,
             'options' => $flat,
+            'default' => $default,
+            'more' => $more,
             'conditions' => $conditions,
             'hook_top' => Hook::exec('displayPaymentTop'),
             'hook_before_confirmation' => Hook::exec('displayCheckoutBeforeConfirmation'),
             'hook_binaries' => Hook::exec('displayPaymentByBinaries'),
         ];
+    }
+
+    /**
+     * Orden propio de la zona del cliente (pestaña Pago > «Orden para»), o null si su zona usa el general.
+     * La zona sale de la misma dirección con la que se filtran los pagos (PS_TAX_ADDRESS_TYPE), con su provincia.
+     */
+    protected function paymentZoneConfig()
+    {
+        $zones = JcoConfig::getJson('PAYMENT_ZONES');
+        if (!$zones) {
+            return null;
+        }
+        $cart = $this->context->cart;
+        $type = (string) Configuration::get('PS_TAX_ADDRESS_TYPE');
+        $id = $type && isset($cart->{$type}) ? (int) $cart->{$type} : 0;
+        if (!$id) {
+            $id = (int) $cart->id_address_delivery;
+        }
+        $zone = $id ? (int) Address::getZoneById($id) : 0;
+        if (!$zone && Validate::isLoadedObject($this->context->country)) {
+            $zone = (int) $this->context->country->id_zone;
+        }
+
+        return $zone && isset($zones[$zone]) && is_array($zones[$zone]) ? $zones[$zone] + ['order' => [], 'default' => ''] : null;
     }
 
     /**
