@@ -328,7 +328,8 @@ abstract class JcoAccountPage extends JosracheckoutCheckoutModuleFrontController
     /** Antispam como en el checkout (campo trampa y tiempo mínimo) */
     protected function antispam(array $jco)
     {
-        if (JcoConfig::get('HONEYPOT') && trim((string) (isset($jco['website']) ? $jco['website'] : '')) !== '') {
+        if (JcoConfig::get('HONEYPOT') && ($hp = JosracheckoutCheckoutModuleFrontController::honeypotValue($jco)) !== '') {
+            $this->jcoLog('antispam: campo trampa relleno, valor: ' . Tools::substr($hp, 0, 80));
             $this->respond(['ok' => false, 'errors' => [$this->module->l('No se ha podido guardar. Recarga la página e inténtalo de nuevo.', 'JcoAccountPage')]]);
         }
         $min = (int) JcoConfig::get('MIN_SECONDS');

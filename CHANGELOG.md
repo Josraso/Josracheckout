@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 — 2026-12-21
+- Arreglado: a veces salía «No se ha podido completar el pedido» al pulsar «Pagar». Era el antispam: tiene un campo oculto que solo rellenan los robots, se llamaba «website», y el autocompletado de algunos navegadores (sobre todo en el móvil) lo rellenaba con una web guardada. Ahora tiene un nombre que los navegadores y gestores de contraseñas no tocan.
+- Si aun así salta, el mensaje explica el motivo y queda anotado en Parámetros avanzados > Registros con lo que había escrito.
+
 ## 1.12.0 — 2026-12-21
 - Nuevo (Configurar > Pago): **orden de los pagos por zona**. Con «Orden para» eliges una zona (península, Baleares, Canarias, Europa…) y le pones su propio orden y su pago marcado al entrar. Las zonas sin orden propio siguen el general, y «Usar el orden general» quita el de una zona. En el desplegable se ve qué zonas tienen orden propio.
 - La zona sale de la misma dirección con la que se filtran los pagos (la de impuestos, normalmente la de factura), con su provincia: Baleares o Canarias cuentan aunque el país sea España. Al cambiar de dirección en el checkout, el orden y el pago marcado cambian solos.

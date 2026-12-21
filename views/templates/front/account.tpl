@@ -13,7 +13,7 @@
         {include file='module:josracheckout/views/templates/front/partials/account-form.tpl'}
       </div>
       {if $jcoacc.honeypot}
-        <div class="jco-hp" aria-hidden="true"><label>Website<input type="text" name="jco[website]" tabindex="-1" autocomplete="off" value=""></label></div>
+        <div class="jco-hp" aria-hidden="true"><label>jco-hp<input type="text" name="jco[jco_hp]" tabindex="-1" autocomplete="one-time-code" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value=""></label></div>
       {/if}
     </form>
   </section>

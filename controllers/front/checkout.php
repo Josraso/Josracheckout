@@ -2421,6 +2421,16 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         $this->respond(['ok' => true, 'saved' => $id, 'which' => $which]);
     }
 
+    /**
+     * Campo trampa del antispam. Antes se llamaba jco[website] y el autocompletado de algunos navegadores (sobre todo
+     * en el móvil) podía rellenarlo con una web guardada, y entonces el pedido se rechazaba. Ahora tiene un nombre que
+     * los navegadores y gestores de contraseñas no rellenan; el viejo ya no cuenta.
+     */
+    public static function honeypotValue(array $jco)
+    {
+        return trim((string) (isset($jco['jco_hp']) ? $jco['jco_hp'] : ''));
+    }
+
     protected function submit(array $posted)
     {
         $jco = $posted['jco'];
@@ -2429,8 +2439,9 @@ class JosracheckoutCheckoutModuleFrontController extends ModuleFrontController
         $general = [];
 
         // antispam
-        if (JcoConfig::get('HONEYPOT') && trim((string) (isset($jco['website']) ? $jco['website'] : '')) !== '') {
-            $this->respond(['ok' => false, 'errors' => [$this->module->l('No se ha podido completar el pedido.', 'checkout')]]);
+        if (JcoConfig::get('HONEYPOT') && ($hp = self::honeypotValue($jco)) !== '') {
+            $this->failLog('antispam: campo trampa relleno', [], ['valor: ' . Tools::substr($hp, 0, 80)]);
+            $this->respond(['ok' => false, 'errors' => [$this->module->l('No se ha podido completar el pedido: el antispam ha visto relleno un campo oculto (a veces lo hace el autocompletado del navegador). Recarga la página y vuelve a pulsar «Pagar».', 'checkout')]]);
         }
         $min = (int) JcoConfig::get('MIN_SECONDS');
         $ts = (int) $this->context->cookie->jco_ts;

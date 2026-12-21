@@ -16,7 +16,7 @@
            style="--jco-accent:{$jco.colors.accent|escape:'html':'UTF-8'};--jco-on-accent:{$jco.colors.accent_text|escape:'html':'UTF-8'};--jco-ink:{$jco.colors.ink|escape:'html':'UTF-8'};">
     <div class="jco-alert" data-jco-errors hidden role="alert"></div>
     {if $jco.honeypot}
-      <div class="jco-hp" aria-hidden="true"><label>Website<input type="text" name="jco[website]" tabindex="-1" autocomplete="off" value=""></label></div>
+      <div class="jco-hp" aria-hidden="true"><label>jco-hp<input type="text" name="jco[jco_hp]" tabindex="-1" autocomplete="one-time-code" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value=""></label></div>
     {/if}
     <div class="jco-grid">
       <div class="jco-col jco-col--data">
