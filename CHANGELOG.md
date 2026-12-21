@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2 — 2026-12-21
+- Arreglado: en Configurar > Pago, al elegir una zona en «Orden para» a veces no pasaba nada. El navegador seguía usando el archivo JavaScript de la versión anterior. Ahora el cambio de zona no depende de ese archivo y los archivos de la configuración se cargan con la versión del módulo, así que se renuevan solos al actualizar.
+- En el desplegable de zonas sale el id y cuántos países y provincias activos tiene cada una, para distinguir zonas con el mismo nombre.
+
 ## 1.12.1 — 2026-12-21
 - Arreglado: a veces salía «No se ha podido completar el pedido» al pulsar «Pagar». Era el antispam: tiene un campo oculto que solo rellenan los robots, se llamaba «website», y el autocompletado de algunos navegadores (sobre todo en el móvil) lo rellenaba con una web guardada. Ahora tiene un nombre que los navegadores y gestores de contraseñas no tocan.
 - Si aun así salta, el mensaje explica el motivo y queda anotado en Parámetros avanzados > Registros con lo que había escrito.

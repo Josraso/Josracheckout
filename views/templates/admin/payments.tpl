@@ -7,9 +7,9 @@
     <div class="form-group">
       <label class="control-label col-lg-4">{l s='Orden para' mod='josracheckout'}</label>
       <div class="col-lg-5">
-        <select class="form-control" data-jco-pzone>
+        <select class="form-control" data-jco-pzone onchange="var o=this.options[this.selectedIndex];if(o&&o.getAttribute('data-url'))window.location.href=o.getAttribute('data-url');">
           {foreach from=$jco_zones item=z}
-            <option value="{$z.id|intval}" data-url="{$z.url|escape:'html':'UTF-8'}" {if $z.id == $jco_pzone}selected{/if}>{$z.name|escape:'html':'UTF-8'}{if $z.own} · {l s='orden propio' mod='josracheckout'}{/if}</option>
+            <option value="{$z.id|intval}" data-url="{$z.url|escape:'html':'UTF-8'}" {if $z.id == $jco_pzone}selected{/if}>{$z.name|escape:'html':'UTF-8'}{if $z.id} (id {$z.id|intval} · {$z.countries|intval} {l s='países' mod='josracheckout'}, {$z.states|intval} {l s='provincias' mod='josracheckout'}){/if}{if $z.own} · {l s='orden propio' mod='josracheckout'}{/if}</option>
           {/foreach}
         </select>
         <p class="help-block">{l s='Cada zona puede tener su orden y su pago marcado al entrar. Las zonas sin orden propio usan el general. La zona sale de la dirección con la que se calculan los impuestos (la de factura, normalmente), con su provincia: Baleares o Canarias cuentan aunque el país sea España.' mod='josracheckout'}</p>

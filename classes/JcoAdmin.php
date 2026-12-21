@@ -69,8 +69,8 @@ class JcoAdmin
         $tab = $this->tab();
 
         $this->context->controller->addJqueryUI('ui.sortable');
-        $this->context->controller->addCSS($this->module->getPathUri() . 'views/css/admin.css');
-        $this->context->controller->addJS($this->module->getPathUri() . 'views/js/admin.js');
+        $this->context->controller->addCSS($this->module->getPathUri() . 'views/css/admin.css?v=' . $this->module->version);
+        $this->context->controller->addJS($this->module->getPathUri() . 'views/js/admin.js?v=' . $this->module->version);
 
         $links = [];
         foreach ($this->tabs as $k => $label) {
@@ -559,8 +559,12 @@ class JcoAdmin
         $own = $pz && isset($zonesCfg[$pz]);
         $zones = [['id' => 0, 'name' => $this->l('General (todas las zonas sin orden propio)'), 'own' => false,
             'url' => $this->url(['jcotab' => 'payments'])]];
+        $counts = $this->zoneCounts();
         foreach (Zone::getZones(true) as $z) {
-            $zones[] = ['id' => (int) $z['id_zone'], 'name' => $z['name'], 'own' => isset($zonesCfg[(int) $z['id_zone']]),
+            $idz = (int) $z['id_zone'];
+            $zones[] = ['id' => $idz, 'name' => $z['name'], 'own' => isset($zonesCfg[$idz]),
+                'countries' => isset($counts[$idz]) ? $counts[$idz]['c'] : 0,
+                'states' => isset($counts[$idz]) ? $counts[$idz]['s'] : 0,
                 'url' => $this->url(['jcotab' => 'payments', 'pzone' => (int) $z['id_zone']])];
         }
 
@@ -596,6 +600,28 @@ class JcoAdmin
     }
 
     /** Zona elegida en «Orden para» de la pestaña Pago (0 = general o zona que no existe) */
+
+    /**
+     * Países y provincias activos de cada zona, para distinguir zonas con el mismo nombre en el desplegable.
+     */
+    private function zoneCounts()
+    {
+        $out = [];
+        $rows = Db::getInstance()->executeS('SELECT id_zone, COUNT(*) n FROM `' . _DB_PREFIX_ . 'country` WHERE active = 1 GROUP BY id_zone');
+        foreach ((array) $rows as $r) {
+            $out[(int) $r['id_zone']] = ['c' => (int) $r['n'], 's' => 0];
+        }
+        $rows = Db::getInstance()->executeS('SELECT id_zone, COUNT(*) n FROM `' . _DB_PREFIX_ . 'state` WHERE active = 1 GROUP BY id_zone');
+        foreach ((array) $rows as $r) {
+            $idz = (int) $r['id_zone'];
+            if (!isset($out[$idz])) {
+                $out[$idz] = ['c' => 0, 's' => 0];
+            }
+            $out[$idz]['s'] = (int) $r['n'];
+        }
+
+        return $out;
+    }
     protected function paymentZoneParam()
     {
         $id = (int) Tools::getValue('pzone');
